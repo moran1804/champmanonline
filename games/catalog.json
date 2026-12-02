@@ -173,39 +173,6 @@
     ]
   },
   {
-    "id": "cm2spa",
-    "title": "Championship Manager 2 (Spanish league)",
-    "year": 1995,
-    "platform": "dos",
-    "category": "championship-manager",
-    "emulator": "jsdos",
-    "enabled": false,
-    "folder": "Championship_Manager_2_DOS_Files_EN",
-    "exclude": [
-      "OldGamesDownload.url",
-      "readme.txt",
-      "CM2_SPA",
-      "install.exe",
-      "dom.dom"
-    ],
-    "dosbox": {
-      "cycles": "max 50%",
-      "memsize": 32,
-      "autoexec": [
-        "mount c .",
-        "mount a .",
-        "c:",
-        "cd cm2",
-        "cm2"
-      ]
-    },
-    "files": {
-      "cm2/config.dat": "a:\r\nC:\\CM2\\\r\nc:\r\n"
-    },
-    "note": "This copy is the Spanish-league edition of CM2. The menus are in English, but you manage clubs in La Liga.",
-    "touchMouse": "relative"
-  },
-  {
     "id": "cm9697",
     "title": "Championship Manager 96/97",
     "year": 1996,
@@ -2249,39 +2216,6 @@
         "Show the icon bar / menu"
       ]
     ]
-  },
-  {
-    "id": "larry1",
-    "title": "Leisure Suit Larry in the Land of the Lounge Lizards",
-    "year": 1987,
-    "platform": "dos",
-    "category": "adult",
-    "emulator": "tbd",
-    "enabled": false,
-    "folder": "RetroPCGames/larry1",
-    "unavailable": "This copy is the Atari ST version, not the PC one."
-  },
-  {
-    "id": "larry2",
-    "title": "Leisure Suit Larry Goes Looking for Love (in Several Wrong Places)",
-    "year": 1988,
-    "platform": "dos",
-    "category": "adult",
-    "emulator": "tbd",
-    "enabled": false,
-    "folder": "RetroPCGames/larry2",
-    "unavailable": "This copy is the Atari ST version, not the PC one."
-  },
-  {
-    "id": "strippoker",
-    "title": "Strip Poker Professional: Data Disk 5",
-    "year": 1990,
-    "platform": "dos",
-    "category": "adult",
-    "emulator": "tbd",
-    "enabled": false,
-    "folder": "RetroPCGames/strippoker",
-    "unavailable": "This is only an add-on disk; it needs the Strip Poker Professional base game."
   },
   {
     "id": "flashback",
