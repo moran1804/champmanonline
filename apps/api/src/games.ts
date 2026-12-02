@@ -71,6 +71,10 @@ export type SeatGame = {
   args?: string[];
   /** Unpacked CD, mounted as D: (with a .windows-label file for the volume name). */
   discDir?: string;
+  /** Several CDs on their own drive letters (d–g), e.g. Red Alert's Allies and Soviet discs. */
+  discs?: { dir: string; letter: string }[];
+  /** Windows version reported to the game's exe, for games that refuse newer ones ("win95"). */
+  windowsVersion?: string;
   /** .reg file with the installer's registry keys. */
   registry?: string;
 };

@@ -26,6 +26,7 @@ PREFIX = os.environ["WINEPREFIX"]
 GAMES_ROOT = os.environ.get("GAMES_ROOT", "/games")
 TOKEN = os.environ.get("SEAT_TOKEN", "")
 MAX_SAVE_BYTES = 200 * 1024 * 1024
+CD_LETTERS = ["d", "e", "f", "g"]
 
 lock = threading.Lock()
 state = {"proc": None, "workdir": None, "baseline": {}}
@@ -91,13 +92,31 @@ def start(cfg: dict, save_zip: bytes):
                 with z.open(info) as src, open(dest, "wb") as dst:
                     shutil.copyfileobj(src, dst)
 
-    # The game's CD: D: points at the unpacked disc (its .windows-label gives the volume name).
-    dosdevices = os.path.join(PREFIX, "dosdevices")
-    d = os.path.join(dosdevices, "d:")
-    if os.path.lexists(d):
-        os.remove(d)
+    # The game's CDs: each drive letter points at an unpacked disc (its .windows-label gives the
+    # volume name). "discDir" is the single-disc shorthand for D:.
+    discs = list(cfg.get("discs", []))
     if cfg.get("discDir"):
-        os.symlink(inside(GAMES_ROOT, os.path.join(cfg["folder"], cfg["discDir"])), d)
+        discs.insert(0, {"dir": cfg["discDir"], "letter": "d"})
+    dosdevices = os.path.join(PREFIX, "dosdevices")
+    for letter in CD_LETTERS:
+        link = os.path.join(dosdevices, letter + ":")
+        if os.path.lexists(link):
+            os.remove(link)
+    for disc in discs:
+        letter = disc["letter"].lower().rstrip(":")
+        if letter not in CD_LETTERS:
+            raise ValueError(f"disc drive must be one of {CD_LETTERS}")
+        os.symlink(inside(GAMES_ROOT, os.path.join(cfg["folder"], disc["dir"])), os.path.join(dosdevices, letter + ":"))
+
+    # Some games refuse to run unless Windows reports an older version (e.g. Red Alert: win95).
+    if cfg.get("windowsVersion"):
+        subprocess.run(["wine", "reg", "add", "HKCU\\Software\\Wine\\AppDefaults\\" + os.path.basename(cfg["exe"]),
+                        "/v", "Version", "/d", cfg["windowsVersion"], "/f"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # Start every session on the default screen size (a previous game may have changed it).
+    subprocess.run(["xrandr", "-s", os.environ.get("SEAT_GEOMETRY", "800x600")], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # Registry keys the installer wrote (into the 32-bit view, as the 32-bit installer did).
     if cfg.get("registry"):

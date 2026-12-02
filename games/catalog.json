@@ -2298,12 +2298,71 @@
     "id": "redalert",
     "title": "Command & Conquer: Red Alert",
     "year": 1996,
-    "platform": "dos",
+    "platform": "windows",
     "category": "strategy-sim",
-    "emulator": "tbd",
-    "enabled": false,
+    "emulator": "wine",
+    "enabled": true,
     "folder": "RetroPCGames/redalert",
-    "unavailable": "The only copy we have is cracked. EA released Red Alert as freeware in 2008, so an official copy can be added."
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\WESTWOOD\\REDALERT",
+      "exe": "RA95.EXE",
+      "discs": [
+        {
+          "dir": "Allies",
+          "letter": "d"
+        },
+        {
+          "dir": "Soviet",
+          "letter": "e"
+        }
+      ],
+      "registry": "install.reg",
+      "windowsVersion": "win95"
+    },
+    "note": "The official freeware release (Allies and Soviet discs). It runs on our server and streams to your browser. Press Esc to skip the intro movies.",
+    "controls": [
+      [
+        "Left-click",
+        "Select a unit or building; click the ground to move, click an enemy to attack"
+      ],
+      [
+        "Drag",
+        "Draw a box to select several units"
+      ],
+      [
+        "Right-click",
+        "Deselect"
+      ],
+      [
+        "Sidebar",
+        "Click an icon to build; click the map to place a finished building"
+      ],
+      [
+        "Ctrl + 1–0",
+        "Make a team from the selected units; press 1–0 to select it again"
+      ],
+      [
+        "G",
+        "Guard"
+      ],
+      [
+        "S",
+        "Stop"
+      ],
+      [
+        "X",
+        "Scatter"
+      ],
+      [
+        "Esc",
+        "Skip a movie"
+      ],
+      [
+        "Options (top left)",
+        "Save, load and game settings"
+      ]
+    ]
   },
   {
     "id": "civwin",

@@ -3,7 +3,7 @@
 FROM archlinux:latest
 
 RUN pacman -Syu --noconfirm --disable-sandbox \
-      wine tigervnc unshield libarchive xdotool xorg-xdpyinfo ttf-liberation python python-pip \
+      wine tigervnc unshield libarchive xdotool xorg-xdpyinfo xorg-xrandr ttf-liberation python python-pip \
       pulseaudio libpulse socat \
  && pacman -Scc --noconfirm \
  && rm -rf /var/cache/pacman/pkg/*
