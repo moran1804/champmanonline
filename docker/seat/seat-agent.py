@@ -130,8 +130,14 @@ def start(cfg: dict, save_zip: bytes):
 
     # Registry keys the installer wrote (into the 32-bit view, as the 32-bit installer did).
     if cfg.get("registry"):
+        # Wine's regedit only reads UTF-16 .reg files (a UTF-8 one is silently ignored), so convert.
         reg = inside(GAMES_ROOT, os.path.join(cfg["folder"], cfg["registry"]))
-        subprocess.run(["wine", "C:\\windows\\syswow64\\regedit.exe", "/S", "Z:" + reg.replace("/", "\\")], check=False)
+        raw = open(reg, "rb").read()
+        text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
+        tmp = "/tmp/seat-import.reg"
+        with open(tmp, "w", encoding="utf-16") as f:  # writes a BOM
+            f.write(text.replace("\r\n", "\n").replace("\n", "\r\n"))
+        subprocess.run(["wine", "C:\\windows\\syswow64\\regedit.exe", "/S", "Z:" + tmp.replace("/", "\\")], check=False)
         subprocess.run(["wineserver", "-w"], check=False, timeout=60)
 
     state["proc"] = subprocess.Popen(
