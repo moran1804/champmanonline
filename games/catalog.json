@@ -133,12 +133,12 @@
     "enabled": true,
     "folder": "Championship Manager 2 (v1.56)",
     "gameSubdir": ".",
-    "coverFolder": "Championship_Manager_2_DOS_Files_EN",
     "exclude": [
       "SDL.dll",
       "SDL_net.dll",
       "START GAME.exe",
-      "dosbox.conf"
+      "dosbox.conf",
+      "championship-manager-2_cover_y7n.webp"
     ],
     "note": "Version 1.56 with the original CD. The first time you play, the game is a large download (about 245 MB). After that your browser keeps a copy.",
     "dosbox": {
