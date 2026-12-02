@@ -1727,53 +1727,6 @@
     "mouseLock": true
   },
   {
-    "id": "tankwars",
-    "title": "Tank Wars",
-    "year": 1992,
-    "platform": "dos",
-    "category": "strategy-sim",
-    "emulator": "jsdos",
-    "enabled": true,
-    "folder": "RetroPCGames/tankwars",
-    "gameSubdir": ".",
-    "exclude": [
-      "cover.jpg",
-      "cover.png",
-      "cover.gif"
-    ],
-    "dosbox": {
-      "cycles": "max 50%",
-      "autoexec": [
-        "mount c .",
-        "c:",
-        "bomb"
-      ]
-    },
-    "mouseLock": false,
-    "controls": [
-      [
-        "← / →",
-        "Change the gun angle"
-      ],
-      [
-        "↑ / ↓",
-        "Change the shot power"
-      ],
-      [
-        "Space",
-        "Fire"
-      ],
-      [
-        "Tab",
-        "Change weapon"
-      ],
-      [
-        "Esc",
-        "Menu"
-      ]
-    ]
-  },
-  {
     "id": "pop",
     "title": "Prince of Persia",
     "year": 1989,
