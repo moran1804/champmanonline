@@ -38,8 +38,10 @@ function connect() {
   rfb.resizeSession = false;
   rfb.background = "#000";
   rfb.focusOnClick = true;
-  rfb.qualityLevel = 8;
-  rfb.compressionLevel = 2;
+  // Stream settings (overridable with ?q= and ?c= for tuning).
+  rfb.qualityLevel = Number(params.get("q") ?? 8);
+  rfb.compressionLevel = Number(params.get("c") ?? 2);
+  (window as unknown as { __rfb: RFB }).__rfb = rfb;
   rfb.addEventListener("connect", () => {
     connectedOnce = true;
     reconnects = 0;

@@ -124,9 +124,12 @@ def start(cfg: dict, save_zip: bytes):
                         "/v", "Version", "/d", cfg["windowsVersion"], "/f"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # Start every session on the default screen size (a previous game may have changed it).
-    subprocess.run(["xrandr", "-s", os.environ.get("SEAT_GEOMETRY", "800x600")], check=False,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Start every session on the default screen mode (a previous game may have changed it). Set the
+    # output's mode, not just the screen size, and restore the physical size (96 DPI): each game
+    # mode change rescales the millimetre size with rounding, and once it reaches 0 Wine's next
+    # mode change fails (X error RRSetScreenSize BadValue) and the game crashes.
+    subprocess.run(["xrandr", "--output", "VNC-0", "--mode", os.environ.get("SEAT_GEOMETRY", "800x600"), "--dpi", "96"],
+                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # Registry keys the installer wrote (into the 32-bit view, as the 32-bit installer did).
     if cfg.get("registry"):

@@ -3,7 +3,7 @@
 # → one-time Wine set-up → command.
 set -e
 GEOMETRY="${SEAT_GEOMETRY:-800x600}"
-Xvnc :1 -geometry "$GEOMETRY" -depth 24 -SecurityTypes None -localhost yes -AlwaysShared \
+Xvnc :1 -geometry "$GEOMETRY" -depth 24 -dpi 96 -SecurityTypes None -localhost yes -AlwaysShared \
   -AcceptSetDesktopSize=0 >/tmp/xvnc.log 2>&1 &
 for i in $(seq 1 50); do xdpyinfo >/dev/null 2>&1 && break; sleep 0.1; done
 # Old games ask for screen sizes TigerVNC doesn't list by default. Offering the exact size keeps the
