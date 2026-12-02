@@ -2296,7 +2296,7 @@
   },
   {
     "id": "redalert",
-    "title": "Command & Conquer: Red Alert",
+    "title": "Command & Conquer: Red Alert (with Counterstrike & Aftermath)",
     "year": 1996,
     "platform": "windows",
     "category": "strategy-sim",
@@ -2306,7 +2306,7 @@
     "seat": {
       "installDir": "Installed",
       "windowsPath": "C:\\WESTWOOD\\REDALERT",
-      "exe": "RA95.EXE",
+      "exe": "ra95.dat",
       "discs": [
         {
           "dir": "Allies",
@@ -2315,12 +2315,20 @@
         {
           "dir": "Soviet",
           "letter": "e"
+        },
+        {
+          "dir": "Counterstrike",
+          "letter": "f"
+        },
+        {
+          "dir": "Aftermath",
+          "letter": "g"
         }
       ],
       "registry": "install.reg",
       "windowsVersion": "win95"
     },
-    "note": "The official freeware release (Allies and Soviet discs). It runs on our server and streams to your browser. Press Esc to skip the intro movies.",
+    "note": "The official freeware release with Westwood's v3.03 update, so the main menu has the Counterstrike and Aftermath mission packs as well as the Allied and Soviet campaigns. It runs on our server and streams to your browser. Press Esc to skip the intro movies.",
     "controls": [
       [
         "Left-click",

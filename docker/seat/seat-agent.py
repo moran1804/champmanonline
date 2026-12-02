@@ -27,6 +27,7 @@ GAMES_ROOT = os.environ.get("GAMES_ROOT", "/games")
 TOKEN = os.environ.get("SEAT_TOKEN", "")
 MAX_SAVE_BYTES = 200 * 1024 * 1024
 CD_LETTERS = ["d", "e", "f", "g"]
+LINK_OVER_BYTES = 64 * 1024 * 1024
 
 lock = threading.Lock()
 state = {"proc": None, "workdir": None, "baseline": {}}
@@ -52,6 +53,8 @@ def file_stats(root: str) -> dict:
     for dirpath, _, names in os.walk(root):
         for n in names:
             full = os.path.join(dirpath, n)
+            if os.path.islink(full):
+                continue  # linked read-only master files are never part of a save
             st = os.stat(full)
             out[os.path.relpath(full, root)] = (st.st_size, int(st.st_mtime))
     return out
@@ -77,8 +80,15 @@ def start(cfg: dict, save_zip: bytes):
     workdir = win_to_unix(cfg["windowsPath"])
 
     # Fresh copy of the installed game (copy2 keeps the master's timestamps for change detection).
+    # Very large files (e.g. Red Alert's 450 MB MAIN.MIX) are only read by games, so they're linked
+    # to the read-only master instead of copied, keeping session start-up fast.
+    def copy_or_link(src, dst):
+        if os.path.getsize(src) > LINK_OVER_BYTES:
+            os.symlink(src, dst)
+        else:
+            shutil.copy2(src, dst)
     shutil.rmtree(workdir, ignore_errors=True)
-    shutil.copytree(master, workdir, copy_function=shutil.copy2)
+    shutil.copytree(master, workdir, copy_function=copy_or_link)
     state["baseline"] = file_stats(workdir)
     state["workdir"] = workdir
 
