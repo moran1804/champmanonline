@@ -438,7 +438,7 @@
         "start"
       ]
     },
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "larry6",
@@ -775,15 +775,15 @@
       "cover.gif"
     ],
     "dosbox": {
-      "cycles": "max 50%",
+      "cycles": "fixed 3000",
       "autoexec": [
         "mount c .",
         "c:",
         "pirates"
       ]
     },
-    "note": "Pick EGA at the graphics prompt. The game asks a question from the original manual at the start.",
-    "mouseLock": true
+    "note": "Press 3 for EGA graphics, then 2 for keyboard controls. The game asks a question from the original manual at the start.",
+    "mouseLock": false
   },
   {
     "id": "civilwar",
@@ -885,7 +885,7 @@
         "bomb"
       ]
     },
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "pop",
@@ -910,7 +910,7 @@
         "prince"
       ]
     },
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "pop2",
@@ -935,7 +935,7 @@
         "prince"
       ]
     },
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "ootw",
@@ -961,7 +961,7 @@
       ]
     },
     "note": "If you see a memory warning, press 1 to carry on.",
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "duke2",
@@ -986,7 +986,7 @@
         "nukem2"
       ]
     },
-    "mouseLock": true
+    "mouseLock": false
   },
   {
     "id": "lemmings",
