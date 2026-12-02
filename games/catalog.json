@@ -2273,6 +2273,14 @@
         "Draw a box to select several units"
       ],
       [
+        "Mouse at screen edge",
+        "Scroll the map (push the pointer against any edge; works best in Full screen)"
+      ],
+      [
+        "Radar (top right)",
+        "Click it to jump to that part of the map"
+      ],
+      [
         "Right-click",
         "Deselect"
       ],
@@ -2354,6 +2362,14 @@
         "Draw a box to select several units"
       ],
       [
+        "Mouse at screen edge",
+        "Scroll the map (push the pointer against any edge; works best in Full screen)"
+      ],
+      [
+        "Radar (top right)",
+        "Click it to jump to that part of the map"
+      ],
+      [
         "Right-click",
         "Deselect"
       ],
@@ -2364,10 +2380,6 @@
       [
         "Ctrl + 1–0",
         "Make a team from the selected units; press 1–0 to select it again"
-      ],
-      [
-        "Arrow keys",
-        "Scroll the map"
       ],
       [
         "G",
@@ -2419,6 +2431,10 @@
         "Draw a box to select several units"
       ],
       [
+        "Mouse at screen edge",
+        "Scroll the map (push the pointer against any edge; works best in Full screen)"
+      ],
+      [
         "Right-click",
         "Deselect"
       ],
@@ -2429,10 +2445,6 @@
       [
         "Ctrl + 1–0",
         "Make a team; press 1–0 to select it again"
-      ],
-      [
-        "Arrow keys",
-        "Scroll the map"
       ],
       [
         "Ctrl + click",
