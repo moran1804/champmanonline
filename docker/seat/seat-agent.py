@@ -124,6 +124,11 @@ def start(cfg: dict, save_zip: bytes):
                         "/v", "Version", "/d", cfg["windowsVersion"], "/f"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    # Per-game DLL load order, e.g. {"ddraw": "native,builtin"} to use a game-supplied cnc-ddraw.
+    for dll, order in (cfg.get("dllOverrides") or {}).items():
+        subprocess.run(["wine", "reg", "add", "HKCU\\Software\\Wine\\AppDefaults\\" + os.path.basename(cfg["exe"]) + "\\DllOverrides",
+                        "/v", dll, "/d", order, "/f"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
     # Start every session on the default screen mode (a previous game may have changed it). Set the
     # output's mode, not just the screen size, and restore the physical size (96 DPI): each game
     # mode change rescales the millimetre size with rounding, and once it reaches 0 Wine's next

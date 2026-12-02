@@ -2316,5 +2316,136 @@
     "enabled": false,
     "folder": "RetroPCGames/civwin",
     "unavailable": "This is a Windows 3.1 game, which the site can't run yet."
+  },
+  {
+    "id": "cnc",
+    "title": "Command & Conquer (Tiberian Dawn)",
+    "year": 1995,
+    "platform": "windows",
+    "category": "strategy-sim",
+    "emulator": "wine",
+    "enabled": true,
+    "folder": "RetroPCGames/cnc",
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\WESTWOOD\\C&C95",
+      "exe": "C&C95.EXE",
+      "discs": [
+        {
+          "dir": "GDI",
+          "letter": "d"
+        },
+        {
+          "dir": "NOD",
+          "letter": "e"
+        }
+      ],
+      "registry": "install.reg",
+      "windowsVersion": "win95"
+    },
+    "note": "EA's official freeware release (C&C Gold for Windows 95, GDI and Nod discs). It runs on our server and streams to your browser. Click to skip the intro movies.",
+    "controls": [
+      [
+        "Left-click",
+        "Select a unit or building; click the ground to move, click an enemy to attack"
+      ],
+      [
+        "Drag",
+        "Draw a box to select several units"
+      ],
+      [
+        "Right-click",
+        "Deselect"
+      ],
+      [
+        "Sidebar",
+        "Click an icon to build; click the map to place a finished building"
+      ],
+      [
+        "Ctrl + 1–0",
+        "Make a team from the selected units; press 1–0 to select it again"
+      ],
+      [
+        "Arrow keys",
+        "Scroll the map"
+      ],
+      [
+        "G",
+        "Guard"
+      ],
+      [
+        "S",
+        "Stop"
+      ],
+      [
+        "X",
+        "Scatter"
+      ],
+      [
+        "Esc",
+        "Skip a movie"
+      ],
+      [
+        "Options (top left)",
+        "Save, load and game settings"
+      ]
+    ]
+  },
+  {
+    "id": "tibsun",
+    "title": "Command & Conquer: Tiberian Sun (with Firestorm)",
+    "year": 1999,
+    "platform": "windows",
+    "category": "strategy-sim",
+    "emulator": "wine",
+    "enabled": true,
+    "folder": "RetroPCGames/tibsun",
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\WESTWOOD\\TIBSUN",
+      "exe": "Game.exe",
+      "dllOverrides": {
+        "ddraw": "native,builtin"
+      }
+    },
+    "note": "EA's official freeware release, including the Firestorm expansion: pick Tiberian Sun or Firestorm on the first screen. It runs on our server and streams to your browser.",
+    "controls": [
+      [
+        "Left-click",
+        "Select, move and attack (click a unit, then where to go or what to attack)"
+      ],
+      [
+        "Drag",
+        "Draw a box to select several units"
+      ],
+      [
+        "Right-click",
+        "Deselect"
+      ],
+      [
+        "Sidebar",
+        "Click an icon to build; click the map to place a finished building"
+      ],
+      [
+        "Ctrl + 1–0",
+        "Make a team; press 1–0 to select it again"
+      ],
+      [
+        "Arrow keys",
+        "Scroll the map"
+      ],
+      [
+        "Ctrl + click",
+        "Force-fire"
+      ],
+      [
+        "Alt + click",
+        "Force-move"
+      ],
+      [
+        "Esc",
+        "Skip a movie / options menu"
+      ]
+    ]
   }
 ]

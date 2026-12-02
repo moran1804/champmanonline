@@ -75,6 +75,8 @@ export type SeatGame = {
   discs?: { dir: string; letter: string }[];
   /** Windows version reported to the game's exe, for games that refuse newer ones ("win95"). */
   windowsVersion?: string;
+  /** DLL load order for the game's exe, e.g. { ddraw: "native,builtin" } to use a bundled cnc-ddraw. */
+  dllOverrides?: Record<string, string>;
   /** .reg file with the installer's registry keys. */
   registry?: string;
 };
