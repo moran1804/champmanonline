@@ -21,7 +21,25 @@
       ]
     },
     "lookupFile": "Game Files/codes.txt",
-    "note": "If the game asks for a league attendance figure, use the Results button. Type the season the game shows (for example 64/65) to see each division's attendance, then type the number without commas."
+    "note": "If the game asks for a league attendance figure, use the Results button. Type the season the game shows (for example 64/65) to see each division's attendance, then type the number without commas.",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cmitalia",
@@ -45,7 +63,25 @@
         "c:",
         "cm"
       ]
-    }
+    },
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cm9394",
@@ -67,7 +103,25 @@
         "c:",
         "cm.bat"
       ]
-    }
+    },
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cm2",
@@ -98,7 +152,25 @@
         "dos32a cm2"
       ]
     },
-    "touchMouse": "relative"
+    "touchMouse": "relative",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cm2spa",
@@ -155,7 +227,25 @@
         "cm2"
       ]
     },
-    "touchMouse": "relative"
+    "touchMouse": "relative",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cm9798",
@@ -196,7 +286,25 @@
       ]
     },
     "note": "Saves for this version are large (around 60 MB before compression), so uploading them can take a little longer.",
-    "touchMouse": "relative"
+    "touchMouse": "relative",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click to choose menu options and buttons"
+      ],
+      [
+        "Keyboard",
+        "Type names, and answer the game's copy-protection question"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ],
+      [
+        "Esc",
+        "Go back / cancel"
+      ]
+    ]
   },
   {
     "id": "cm3",
@@ -225,7 +333,21 @@
       "discDir": "Disc",
       "registry": "install.reg"
     },
-    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit."
+    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit.",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click everything: menus, squad, tactics and Continue"
+      ],
+      [
+        "Keyboard",
+        "Type names when asked"
+      ],
+      [
+        "Esc",
+        "Close a window / go back"
+      ]
+    ]
   },
   {
     "id": "cm0001",
@@ -243,7 +365,21 @@
       "discDir": "Disc",
       "registry": "install.reg"
     },
-    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit."
+    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit.",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click everything: menus, squad, tactics and Continue"
+      ],
+      [
+        "Keyboard",
+        "Type names when asked"
+      ],
+      [
+        "Esc",
+        "Close a window / go back"
+      ]
+    ]
   },
   {
     "id": "cm0102",
@@ -262,7 +398,21 @@
       "registry": "install.reg"
     },
     "manualFile": "Disc/MANUAL/manual_uk.pdf",
-    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit."
+    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit.",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click everything: menus, squad, tactics and Continue"
+      ],
+      [
+        "Keyboard",
+        "Type names when asked"
+      ],
+      [
+        "Esc",
+        "Close a window / go back"
+      ]
+    ]
   },
   {
     "id": "cm4",
@@ -310,7 +460,29 @@
       ]
     },
     "note": "The game asks for a Dial-a-Pirate code from the original code wheel before you can play.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then click an object or person (left button)"
+      ],
+      [
+        "F5",
+        "Save / load / options menu"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of dialogue"
+      ]
+    ]
   },
   {
     "id": "monkey2",
@@ -336,7 +508,29 @@
       ]
     },
     "note": "The game starts with its Mix 'n' Mojo copy check, which needs the original code wheel.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then click an object or person (left button)"
+      ],
+      [
+        "F5",
+        "Save / load / options menu"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of dialogue"
+      ]
+    ]
   },
   {
     "id": "maniac",
@@ -362,7 +556,29 @@
       ]
     },
     "note": "The game may ask for a door code from the original manual's code sheet.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then an object; click on a kid's portrait to switch character"
+      ],
+      [
+        "F5",
+        "Save / load"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        "F8",
+        "Restart"
+      ]
+    ]
   },
   {
     "id": "zak",
@@ -388,7 +604,29 @@
       ]
     },
     "note": "The game asks for a passport code from the original manual before travelling abroad.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then an object"
+      ],
+      [
+        "F5",
+        "Save / load"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        "F8",
+        "Restart"
+      ]
+    ]
   },
   {
     "id": "atlantis",
@@ -413,7 +651,29 @@
         "atlantis"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then click an object or person (left button)"
+      ],
+      [
+        "F5",
+        "Save / load / options menu"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of dialogue"
+      ]
+    ]
   },
   {
     "id": "indyancients",
@@ -438,7 +698,21 @@
         "start"
       ]
     },
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "Keyboard",
+        "Type commands such as LOOK, GO NORTH, TAKE WHIP, INVENTORY"
+      ],
+      [
+        "Enter",
+        "Send the command"
+      ],
+      [
+        "SAVE / RESTORE",
+        "Type these to save or load your game"
+      ]
+    ]
   },
   {
     "id": "larry6",
@@ -465,7 +739,25 @@
       ]
     },
     "note": "The first download is large (about 470 MB).",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Move to the top of the screen to show the icon bar, pick an action, then click on the scene"
+      ],
+      [
+        "Right-click",
+        "Cycle through the action cursors"
+      ],
+      [
+        "F5 / F7",
+        "Save / restore game"
+      ],
+      [
+        "Esc",
+        "Show the icon bar / menu"
+      ]
+    ]
   },
   {
     "id": "larry7",
@@ -496,7 +788,25 @@
     "files": {
       "RESOURCE.CFG": "videoDrv  = VESA.DRV\r\nsoundDrv  = MIDNONE.DRV\r\naudioDrv  = DACBLAST.DRV\r\njoyDrv    = NO\r\ndirectory = \\\r\n minCPU=486\r\n minDOS=572\r\n mode=real\r\n minEMS=200\r\n CD=NO\r\n CPU=0\r\n VideoSpeed=0\r\n CPUSpeed=0\r\n CDROM=0\r\n mouseDrv  = NONE\r\n memoryDrv = NONE\r\n language  = 1\r\n audioSize = 200k\r\n minMemory = 1600k\r\n brightness= 0\r\n\r\n cmd       = LSL7\r\n\r\n \r\naudio=C:\\music \r\nresSfx=C:\\ \r\nresAud=C:\\ \r\nresMap=C:\\ \r\npatchDir=C:\\patches\\ \r\nmovieDir=C:\\movie \r\n"
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click on things to interact; the bar at the bottom has your inventory and options"
+      ],
+      [
+        "Right-click",
+        "Cycle the action cursor"
+      ],
+      [
+        "Typing",
+        "Larry 7 lets you type verbs (e.g. \"lick\") in the text box at the bottom"
+      ],
+      [
+        "F5 / F7",
+        "Save / restore game"
+      ]
+    ]
   },
   {
     "id": "doom",
@@ -521,7 +831,57 @@
         "doom"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, use switches"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–7",
+        "Choose weapon"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "Esc",
+        "Menu (new game, save, load, quit)"
+      ],
+      [
+        "F2 / F3",
+        "Save / load game"
+      ],
+      [
+        "Mouse",
+        "Turn and move; left button fires"
+      ]
+    ]
   },
   {
     "id": "udoom",
@@ -546,7 +906,57 @@
         "doom"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, use switches"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–7",
+        "Choose weapon"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "Esc",
+        "Menu (new game, save, load, quit)"
+      ],
+      [
+        "F2 / F3",
+        "Save / load game"
+      ],
+      [
+        "Mouse",
+        "Turn and move; left button fires"
+      ]
+    ]
   },
   {
     "id": "doom2",
@@ -571,7 +981,57 @@
         "doom2"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, use switches"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–7",
+        "Choose weapon"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "Esc",
+        "Menu (new game, save, load, quit)"
+      ],
+      [
+        "F2 / F3",
+        "Save / load game"
+      ],
+      [
+        "Mouse",
+        "Turn and move; left button fires"
+      ]
+    ]
   },
   {
     "id": "tnt",
@@ -596,7 +1056,57 @@
         "tnt"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, use switches"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–7",
+        "Choose weapon"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "Esc",
+        "Menu (new game, save, load, quit)"
+      ],
+      [
+        "F2 / F3",
+        "Save / load game"
+      ],
+      [
+        "Mouse",
+        "Turn and move; left button fires"
+      ]
+    ]
   },
   {
     "id": "plutonia",
@@ -621,7 +1131,57 @@
         "plutonia"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, use switches"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–7",
+        "Choose weapon"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "Esc",
+        "Menu (new game, save, load, quit)"
+      ],
+      [
+        "F2 / F3",
+        "Save / load game"
+      ],
+      [
+        "Mouse",
+        "Turn and move; left button fires"
+      ]
+    ]
   },
   {
     "id": "wolf3d",
@@ -646,7 +1206,45 @@
         "wolf3d"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open doors, push walls"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        "Alt",
+        "Strafe (hold with ← / →)"
+      ],
+      [
+        "1–4",
+        "Choose weapon"
+      ],
+      [
+        "Esc",
+        "Menu (save, load, options)"
+      ],
+      [
+        "Mouse",
+        "Turn; left button fires"
+      ]
+    ]
   },
   {
     "id": "duke3d",
@@ -676,7 +1274,69 @@
       "core": "normal"
     },
     "note": "This one includes the full original CD, so the first download is large (about 600 MB).",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open / use"
+      ],
+      [
+        "A",
+        "Jump"
+      ],
+      [
+        "Z",
+        "Crouch"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–0",
+        "Choose weapon"
+      ],
+      [
+        "[ / ]",
+        "Choose inventory item"
+      ],
+      [
+        "Enter",
+        "Use inventory item"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "F2 / F3",
+        "Save / load"
+      ],
+      [
+        "Esc",
+        "Menu"
+      ],
+      [
+        "Mouse",
+        "Turn; left button fires"
+      ]
+    ]
   },
   {
     "id": "dukecarib",
@@ -706,7 +1366,73 @@
       "core": "normal"
     },
     "note": "Includes the Duke Nukem 3D CD it needs, so the first download is large (about 600 MB).",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "↑ / ↓",
+        "Move forward / back"
+      ],
+      [
+        "← / →",
+        "Turn"
+      ],
+      [
+        "Ctrl",
+        "Fire"
+      ],
+      [
+        "Space",
+        "Open / use"
+      ],
+      [
+        "A",
+        "Jump"
+      ],
+      [
+        "Z",
+        "Crouch"
+      ],
+      [
+        "Shift",
+        "Run (hold)"
+      ],
+      [
+        ", / .",
+        "Step left / right"
+      ],
+      [
+        "1–0",
+        "Choose weapon"
+      ],
+      [
+        "[ / ]",
+        "Choose inventory item"
+      ],
+      [
+        "Enter",
+        "Use inventory item"
+      ],
+      [
+        "Tab",
+        "Map"
+      ],
+      [
+        "F2 / F3",
+        "Save / load"
+      ],
+      [
+        "Esc",
+        "Menu"
+      ],
+      [
+        "Mouse",
+        "Turn; left button fires"
+      ],
+      [
+        "Start-up",
+        "Choose Single Player at the Caribbean menu"
+      ]
+    ]
   },
   {
     "id": "civ",
@@ -732,7 +1458,49 @@
       ]
     },
     "note": "Pick VGA at the graphics prompt. The game asks a question from the original manual partway through.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click units, cities and menus"
+      ],
+      [
+        "Arrow keys / numpad",
+        "Move the active unit (numpad diagonals too)"
+      ],
+      [
+        "B",
+        "Build a city / colony"
+      ],
+      [
+        "F",
+        "Fortify"
+      ],
+      [
+        "S",
+        "Sentry"
+      ],
+      [
+        "Space",
+        "Skip this unit's turn"
+      ],
+      [
+        "W",
+        "Wait (come back to this unit later)"
+      ],
+      [
+        "Enter",
+        "End turn when no units are left"
+      ],
+      [
+        "Alt + letter",
+        "Open the menus at the top"
+      ],
+      [
+        "Note",
+        "Pick VGA at the start; the game asks a question from the original manual"
+      ]
+    ]
   },
   {
     "id": "colonization",
@@ -757,7 +1525,45 @@
         "colonize"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click units, cities and menus"
+      ],
+      [
+        "Arrow keys / numpad",
+        "Move the active unit (numpad diagonals too)"
+      ],
+      [
+        "B",
+        "Build a city / colony"
+      ],
+      [
+        "F",
+        "Fortify"
+      ],
+      [
+        "S",
+        "Sentry"
+      ],
+      [
+        "Space",
+        "Skip this unit's turn"
+      ],
+      [
+        "W",
+        "Wait (come back to this unit later)"
+      ],
+      [
+        "Enter",
+        "End turn when no units are left"
+      ],
+      [
+        "Alt + letter",
+        "Open the menus at the top"
+      ]
+    ]
   },
   {
     "id": "pirates",
@@ -783,7 +1589,29 @@
       ]
     },
     "note": "Press 3 for EGA graphics, then 2 for keyboard controls. The game asks a question from the original manual at the start.",
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "3, then 2",
+        "At start-up: EGA graphics, then keyboard controls"
+      ],
+      [
+        "Arrow keys",
+        "Steer your ship, move on land, aim in battles"
+      ],
+      [
+        "Enter",
+        "Confirm / fire"
+      ],
+      [
+        "Fencing",
+        "↑ / ↓ to choose high, middle or low; Enter to attack"
+      ],
+      [
+        "Esc",
+        "Pause / options"
+      ]
+    ]
   },
   {
     "id": "civilwar",
@@ -809,7 +1637,21 @@
         "civilwar"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click armies, cities and the buttons around the map"
+      ],
+      [
+        "Right-click",
+        "Cancel / show information"
+      ],
+      [
+        "Esc",
+        "Menu"
+      ]
+    ]
   },
   {
     "id": "simcity2000",
@@ -834,7 +1676,29 @@
         "sc2000"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Pick a tool from the toolbar on the left, then click or drag on the map"
+      ],
+      [
+        "Right-click",
+        "Query / cancel"
+      ],
+      [
+        "Arrow keys",
+        "Scroll the map"
+      ],
+      [
+        "Ctrl+S",
+        "Save city"
+      ],
+      [
+        "Alt + letter",
+        "Open the menus at the top"
+      ]
+    ]
   },
   {
     "id": "themepark",
@@ -885,7 +1749,29 @@
         "bomb"
       ]
     },
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "← / →",
+        "Change the gun angle"
+      ],
+      [
+        "↑ / ↓",
+        "Change the shot power"
+      ],
+      [
+        "Space",
+        "Fire"
+      ],
+      [
+        "Tab",
+        "Change weapon"
+      ],
+      [
+        "Esc",
+        "Menu"
+      ]
+    ]
   },
   {
     "id": "pop",
@@ -910,7 +1796,45 @@
         "prince"
       ]
     },
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "← / →",
+        "Run (tap to turn round)"
+      ],
+      [
+        "↑",
+        "Jump / climb up"
+      ],
+      [
+        "↓",
+        "Crouch / climb down"
+      ],
+      [
+        "Shift",
+        "Careful step, grab ledges, pick up and drink potions; in a sword fight, strike"
+      ],
+      [
+        "↑ (sword)",
+        "Block"
+      ],
+      [
+        "Ctrl+G",
+        "Save game (from level 3)"
+      ],
+      [
+        "Ctrl+A",
+        "Restart the level"
+      ],
+      [
+        "Space",
+        "Show time remaining"
+      ],
+      [
+        "Esc",
+        "Pause"
+      ]
+    ]
   },
   {
     "id": "pop2",
@@ -935,7 +1859,37 @@
         "prince"
       ]
     },
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "← / →",
+        "Run"
+      ],
+      [
+        "↑",
+        "Jump / climb"
+      ],
+      [
+        "↓",
+        "Crouch / climb down"
+      ],
+      [
+        "Shift",
+        "Action: grab, pick up, drink; strike in sword fights"
+      ],
+      [
+        "↑ (sword)",
+        "Block"
+      ],
+      [
+        "Space",
+        "Show time remaining"
+      ],
+      [
+        "Esc",
+        "Pause / menu"
+      ]
+    ]
   },
   {
     "id": "ootw",
@@ -961,7 +1915,37 @@
       ]
     },
     "note": "If you see a memory warning, press 1 to carry on.",
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "1",
+        "If a memory warning appears at start-up, press 1"
+      ],
+      [
+        "← / →",
+        "Walk; Shift + arrow to run"
+      ],
+      [
+        "↑",
+        "Jump"
+      ],
+      [
+        "↓",
+        "Crouch"
+      ],
+      [
+        "Space",
+        "Action: kick, or fire the gun; hold for a shield or charged shot"
+      ],
+      [
+        "Esc",
+        "Pause"
+      ],
+      [
+        "C",
+        "Enter a level password"
+      ]
+    ]
   },
   {
     "id": "duke2",
@@ -986,7 +1970,29 @@
         "nukem2"
       ]
     },
-    "mouseLock": false
+    "mouseLock": false,
+    "controls": [
+      [
+        "← / →",
+        "Walk"
+      ],
+      [
+        "↑",
+        "Use / enter doors"
+      ],
+      [
+        "Ctrl",
+        "Jump"
+      ],
+      [
+        "Alt",
+        "Fire"
+      ],
+      [
+        "Esc",
+        "Menu (save, load, quit)"
+      ]
+    ]
   },
   {
     "id": "lemmings",
@@ -1012,7 +2018,33 @@
       ]
     },
     "note": "Press 1 for VGA. The game asks for a word from the original manual before you can play.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a skill on the panel at the bottom, then click a lemming to give it that skill"
+      ],
+      [
+        "Paws icon",
+        "Pause"
+      ],
+      [
+        "Mushroom cloud",
+        "Nuke the level (click twice)"
+      ],
+      [
+        "+ / − icons",
+        "Speed up / slow down the release rate"
+      ],
+      [
+        "Esc",
+        "Give up the level"
+      ],
+      [
+        "1",
+        "At start-up, press 1 for VGA"
+      ]
+    ]
   },
   {
     "id": "ohnomore",
@@ -1038,7 +2070,33 @@
       ]
     },
     "note": "Press 1 for VGA.",
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a skill on the panel at the bottom, then click a lemming to give it that skill"
+      ],
+      [
+        "Paws icon",
+        "Pause"
+      ],
+      [
+        "Mushroom cloud",
+        "Nuke the level (click twice)"
+      ],
+      [
+        "+ / − icons",
+        "Speed up / slow down the release rate"
+      ],
+      [
+        "Esc",
+        "Give up the level"
+      ],
+      [
+        "1",
+        "At start-up, press 1 for VGA"
+      ]
+    ]
   },
   {
     "id": "lemmings2",
@@ -1089,7 +2147,21 @@
         "l3cd c:\\"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a lemming to select it, then pick a skill; lead your lemmings to the exit"
+      ],
+      [
+        "Right-click",
+        "Deselect / scroll"
+      ],
+      [
+        "Esc",
+        "Menu / give up the level"
+      ]
+    ]
   },
   {
     "id": "dott",
@@ -1114,7 +2186,29 @@
         "tentacle"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click a verb, then click an object or person (left button)"
+      ],
+      [
+        "F5",
+        "Save / load / options menu"
+      ],
+      [
+        "Space",
+        "Pause"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of dialogue"
+      ]
+    ]
   },
   {
     "id": "carmen",
@@ -1141,7 +2235,21 @@
         "carmen"
       ]
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Click the buttons to investigate, travel, look up data and issue warrants"
+      ],
+      [
+        "Keyboard",
+        "Type your name and answers to the game's questions"
+      ],
+      [
+        "Enter",
+        "Confirm"
+      ]
+    ]
   },
   {
     "id": "larry5",
@@ -1169,7 +2277,25 @@
     "files": {
       "RESOURCE.CFG": "videoDrv = VGA320.DRV\r\nsoundDrv = ADL.DRV\r\nkbdDrv = IBMKBD.DRV\r\njoyDrv = NO\r\nminHunk = 240k\r\nlanguage = 1\r\n"
     },
-    "mouseLock": true
+    "mouseLock": true,
+    "controls": [
+      [
+        "Mouse",
+        "Move to the top of the screen to show the icon bar, pick an action, then click on the scene"
+      ],
+      [
+        "Right-click",
+        "Cycle through the action cursors"
+      ],
+      [
+        "F5 / F7",
+        "Save / restore game"
+      ],
+      [
+        "Esc",
+        "Show the icon bar / menu"
+      ]
+    ]
   },
   {
     "id": "larry1",

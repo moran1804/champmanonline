@@ -34,6 +34,8 @@ export type GameDetail = {
   touchMouse: "absolute" | "relative";
   /** Desktop: the game captures the mouse when clicked (Esc releases). */
   mouseLock: boolean;
+  /** Default controls: [keys, what they do]. */
+  controls: [string, string][] | null;
   maxSlots: number;
 };
 

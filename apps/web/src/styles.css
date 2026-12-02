@@ -982,3 +982,37 @@ a {
     display: none;
   }
 }
+
+/* Controls panel */
+.controls-overlay {
+  width: min(420px, calc(100% - 1.5rem));
+}
+.controls-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+.controls-table th,
+.controls-table td {
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+}
+.controls-table th {
+  font-weight: normal;
+  white-space: nowrap;
+  padding-right: 0.75rem;
+}
+.controls-table kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  font: 0.8rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}

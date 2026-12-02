@@ -51,6 +51,8 @@ export type Game = {
   note?: string;
   /** Text/RTF/CSV file (relative to the version folder) with the manual-lookup answers. */
   lookupFile?: string;
+  /** Default controls shown on the play screen: [keys, what they do] pairs. */
+  controls?: [string, string][];
   /** Why this game can't be offered (shown on its tile instead of "Coming soon"). */
   unavailable?: string;
   /** Manual PDF (relative to the version folder), if it isn't a "*manual*.pdf" directly in it. */
@@ -317,6 +319,7 @@ export async function gameRoutes(app: FastifyInstance) {
         note: game.note ?? null,
         touchMouse: game.touchMouse ?? "absolute",
         mouseLock: !!game.mouseLock,
+        controls: game.controls ?? null,
         maxSlots: config.maxSlots,
       },
     };

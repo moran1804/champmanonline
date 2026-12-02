@@ -76,6 +76,7 @@ export function PlayPage() {
   const [exiting, setExiting] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const [showResults, setShowResults] = useState(false);
+  const [showControls, setShowControls] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
   const [portraitDismissed, setPortraitDismissed] = useState(false);
   const [speed, setSpeed] = useState<Speed>(loadSpeed);
@@ -265,6 +266,19 @@ export function PlayPage() {
       <span className="lbl">Results</span>
     </button>
   );
+  const controlsBtn = !!game?.controls?.length && (
+    <button
+      className={`btn small ${showControls ? "primary" : "ghost"}`}
+      onClick={() => {
+        setShowControls((v) => !v);
+        if (showControls && !touch) focusGame();
+      }}
+      title="Show this game's controls"
+    >
+      <span aria-hidden>🎮</span>
+      <span className="lbl">Controls</span>
+    </button>
+  );
   const manualBtn = game?.hasManual && (
     <button
       className={`btn small ${showManual ? "primary" : "ghost"}`}
@@ -331,6 +345,7 @@ export function PlayPage() {
           {statusEl}
           {keyboardBtn}
           {saveBtn}
+          {controlsBtn}
           {resultsBtn}
           {manualBtn}
           {speedBtn}
@@ -359,6 +374,7 @@ export function PlayPage() {
             </div>
             <div className="rail right">
               {keyboardBtn}
+              {controlsBtn}
               {resultsBtn}
               {manualBtn}
               {speedBtn}
@@ -386,6 +402,48 @@ export function PlayPage() {
             <button className="btn ghost small" onClick={() => setPortraitDismissed(true)} aria-label="Dismiss">
               ✕
             </button>
+          </div>
+        )}
+
+        {showControls && game?.controls && (
+          <div className="results-overlay controls-overlay" role="dialog" aria-label="Controls">
+            <div className="results-overlay-head">
+              <strong>Controls</strong>
+              <button
+                className="btn ghost small"
+                onClick={() => {
+                  setShowControls(false);
+                  if (!touch) focusGame();
+                }}
+                aria-label="Close controls"
+              >
+                ✕
+              </button>
+            </div>
+            <table className="controls-table">
+              <tbody>
+                {game.controls.map(([keys, action], i) => (
+                  <tr key={i}>
+                    <th scope="row">
+                      {keys.split(" / ").map((k, j) => (
+                        <span key={j}>
+                          {j > 0 && <span className="muted"> / </span>}
+                          <kbd>{k}</kbd>
+                        </span>
+                      ))}
+                    </th>
+                    <td>{action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="muted small overlay-help">
+              {touch
+                ? "On a phone or tablet: tap to click, long-press to right-click, and use ⌨ for the keyboard."
+                : game.mouseLock
+                  ? "Click the game to lock the mouse; Esc gives it back. These are the game's default keys."
+                  : "These are the game's default keys."}
+            </p>
           </div>
         )}
 
