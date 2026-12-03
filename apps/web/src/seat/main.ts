@@ -176,6 +176,79 @@ setInterval(async () => {
   }
 }, 15_000);
 
+// Arrow-key scrolling for games that only scroll by pushing the mouse against a screen edge
+// (?arrows=1, the C&C games). While arrow keys are held, the game's pointer is moved to that edge
+// (or corner); on release it goes back to where the real mouse is. The arrow keys themselves aren't
+// sent to the game, which doesn't use them.
+if (params.get("arrows") === "1") {
+  const DIRS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const held = new Set<string>();
+  let real: { x: number; y: number } | null = null; // the real mouse, in page coordinates
+  let buttons = 0; // keep a held button (e.g. a drag-select) held while scrolling
+  const canvas = () => document.querySelector<HTMLCanvasElement>("#screen canvas");
+  const moveTo = (x: number, y: number) => {
+    canvas()?.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, buttons, bubbles: true, cancelable: true }));
+  };
+  const apply = () => {
+    const c = canvas();
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    if (held.size === 0) {
+      if (real) moveTo(real.x, real.y);
+      else moveTo(r.left + r.width / 2, r.top + r.height / 2);
+      return;
+    }
+    let dx = 0, dy = 0;
+    for (const k of held) {
+      dx += DIRS[k][0];
+      dy += DIRS[k][1];
+    }
+    const base = real ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const x = dx < 0 ? r.left + 1 : dx > 0 ? r.right - 1 : Math.min(Math.max(base.x, r.left + 1), r.right - 1);
+    const y = dy < 0 ? r.top + 1 : dy > 0 ? r.bottom - 1 : Math.min(Math.max(base.y, r.top + 1), r.bottom - 1);
+    moveTo(x, y);
+  };
+  window.addEventListener(
+    "mousemove",
+    (e) => {
+      if (e.isTrusted) {
+        real = { x: e.clientX, y: e.clientY };
+        buttons = e.buttons;
+      }
+    },
+    { capture: true, passive: true },
+  );
+  const onKey = (e: KeyboardEvent) => {
+    if (!(e.key in DIRS) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation(); // keep the key away from noVNC
+    if (e.type === "keydown") {
+      if (e.repeat || held.has(e.key)) return;
+      held.add(e.key);
+    } else {
+      held.delete(e.key);
+    }
+    apply();
+    noteActivity();
+  };
+  for (const ev of ["mousedown", "mouseup"] as const) {
+    window.addEventListener(ev, (e) => e.isTrusted && (buttons = e.buttons), { capture: true, passive: true });
+  }
+  window.addEventListener("keydown", onKey, { capture: true });
+  window.addEventListener("keyup", onKey, { capture: true });
+  window.addEventListener("blur", () => {
+    if (held.size) {
+      held.clear();
+      apply();
+    }
+  });
+}
+
 if (!gameId || !Number.isInteger(slot)) {
   report({ kind: "error", message: "Missing game details" });
 } else {

@@ -218,7 +218,7 @@ export function PlayPage() {
   const src = !game
     ? null
     : windows
-      ? `/seat.html?${new URLSearchParams({ game: game.id, slot: String(slot) })}`
+      ? `/seat.html?${new URLSearchParams({ game: game.id, slot: String(slot), ...(game.edgeScroll ? { arrows: "1" } : {}) })}`
       : `/player.html?${new URLSearchParams({ game: game.id, slot: String(slot), speed })}`;
   const busy = status.kind === "loading" || status.kind === "saving" || exiting;
 

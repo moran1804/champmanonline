@@ -45,6 +45,11 @@ export type Game = {
    * that draw their own cursor or turn with the mouse, whose cursor otherwise drifts from the pointer.
    */
   mouseLock?: boolean;
+  /**
+   * Windows seats: games that scroll the map only by pushing the mouse against a screen edge (the
+   * C&C games). Holding an arrow key then moves the game's pointer to that edge.
+   */
+  edgeScroll?: boolean;
   /** How taps move the DOS mouse on touch screens; "relative" for games that only read mouse movement. */
   touchMouse?: "absolute" | "relative";
   /** Shown on the game's page, e.g. edition quirks or how to answer its copy check. */
@@ -325,6 +330,7 @@ export async function gameRoutes(app: FastifyInstance) {
         note: game.note ?? null,
         touchMouse: game.touchMouse ?? "absolute",
         mouseLock: !!game.mouseLock,
+        edgeScroll: !!game.edgeScroll,
         controls: game.controls ?? null,
         maxSlots: config.maxSlots,
       },
