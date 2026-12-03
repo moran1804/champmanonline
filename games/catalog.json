@@ -749,32 +749,11 @@
     "id": "larry7",
     "title": "Leisure Suit Larry 7: Love for Sail!",
     "year": 1996,
-    "platform": "dos",
+    "platform": "windows",
     "category": "adult",
-    "emulator": "jsdos",
+    "emulator": "wine",
     "enabled": true,
     "folder": "RetroPCGames/larry7",
-    "gameSubdir": ".",
-    "exclude": [
-      "cover.jpg",
-      "cover.png",
-      "cover.gif",
-      "HYBRID.EXE"
-    ],
-    "dosbox": {
-      "cycles": "max 50%",
-      "memsize": 32,
-      "autoexec": [
-        "mount c .",
-        "c:",
-        "vesatest",
-        "sier"
-      ]
-    },
-    "files": {
-      "RESOURCE.CFG": "videoDrv  = VESA.DRV\r\nsoundDrv  = MIDNONE.DRV\r\naudioDrv  = DACBLAST.DRV\r\njoyDrv    = NO\r\ndirectory = \\\r\n minCPU=486\r\n minDOS=572\r\n mode=real\r\n minEMS=200\r\n CD=NO\r\n CPU=0\r\n VideoSpeed=0\r\n CPUSpeed=0\r\n CDROM=0\r\n mouseDrv  = NONE\r\n memoryDrv = NONE\r\n language  = 1\r\n audioSize = 200k\r\n minMemory = 1600k\r\n brightness= 0\r\n\r\n cmd       = LSL7\r\n\r\n \r\naudio=C:\\music \r\nresSfx=C:\\ \r\nresAud=C:\\ \r\nresMap=C:\\ \r\npatchDir=C:\\patches\\ \r\nmovieDir=C:\\movie \r\n"
-    },
-    "mouseLock": true,
     "controls": [
       [
         "Mouse",
@@ -791,8 +770,26 @@
       [
         "F5 / F7",
         "Save / restore game"
+      ],
+      [
+        "Ctrl + F5",
+        "ScummVM menu: save, load, options and quit"
       ]
-    ]
+    ],
+    "seat": {
+      "installDir": "ScummVM",
+      "windowsPath": "C:\\GAMES\\LSL7",
+      "exe": "scummvm.exe",
+      "discDir": ".",
+      "args": [
+        "--config=C:\\GAMES\\LSL7\\scummvm.ini",
+        "--savepath=C:\\GAMES\\LSL7\\SAVES",
+        "--path=D:\\",
+        "--fullscreen",
+        "--auto-detect"
+      ]
+    },
+    "note": "Runs in ScummVM on our server and streams to your browser, so the pointer follows your mouse exactly. This copy has no spoken dialogue (text only), so click OK on the \"missing resources\" message when it starts."
   },
   {
     "id": "doom",
