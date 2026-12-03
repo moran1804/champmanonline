@@ -9,3 +9,4 @@ Game Files/
 
 # Local, filled-in copies of deployment files (contain secrets)
 *.local.yaml
+__pycache__/
