@@ -16,12 +16,16 @@ const CATEGORIES = [
   { id: "adult", label: "18+" },
 ];
 const ADULT_KEY = "cmo-adult-ok";
+/** Collection games shown before "Show all". */
+const COLLECTION_PREVIEW = 48;
 
 export function LibraryPage() {
   const { user } = useAuth();
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [genre, setGenre] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [adultOk, setAdultOk] = useState(() => {
     try {
       return localStorage.getItem(ADULT_KEY) === "1";
@@ -67,7 +71,7 @@ export function LibraryPage() {
         <div className="tile-body">
           <strong>{g.title}</strong>
           <span className="muted small">
-            {g.year} · {g.platform === "dos" ? "DOS" : "Windows"}
+            {g.year} · {g.platformLabel ?? (g.platform === "dos" ? "DOS" : "Windows")}
           </span>
           {g.unavailable && <span className="muted small">{g.unavailable}</span>}
         </div>
@@ -98,12 +102,23 @@ export function LibraryPage() {
 
   const q = query.trim().toLowerCase();
   const visible = games.filter((g) => !q || g.title.toLowerCase().includes(q) || String(g.year).includes(q));
+  const main = visible.filter((g) => !g.collection);
   const groups = CATEGORIES.map((c) => ({
     ...c,
-    games: visible
+    games: main
       .filter((g) => (CATEGORIES.some((k) => k.id === g.category) ? g.category : "other") === c.id)
       .sort((a, b) => Number(b.playable) - Number(a.playable) || a.year - b.year || a.title.localeCompare(b.title)),
   })).filter((c) => c.games.length > 0);
+
+  // The imported ScummVM collection: its own section with a genre filter. Adult-rated games stay
+  // hidden until the 18+ check has been confirmed.
+  const allCollection = games.filter((g) => g.collection === "scummvm");
+  const genres = [...new Set(allCollection.map((g) => g.genre).filter((x): x is string => !!x))].sort();
+  const collection = visible
+    .filter((g) => g.collection === "scummvm" && (!genre || g.genre === genre) && (adultOk || g.category !== "adult"))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const hiddenAdult = adultOk ? 0 : visible.filter((g) => g.collection === "scummvm" && g.category === "adult").length;
+  const shown = showAll || q ? collection : collection.slice(0, COLLECTION_PREVIEW);
 
   return (
     <>
@@ -128,9 +143,10 @@ export function LibraryPage() {
             {c.label}
           </a>
         ))}
+        {allCollection.length > 0 && <a href="#scummvm">ScummVM Collection</a>}
       </nav>
 
-      {groups.length === 0 && <p className="muted">No games match “{query}”.</p>}
+      {groups.length === 0 && collection.length === 0 && <p className="muted">No games match “{query}”.</p>}
 
       {groups.map((c) => (
         <section key={c.id} id={c.id} className="category">
@@ -149,6 +165,45 @@ export function LibraryPage() {
           )}
         </section>
       ))}
+
+      {allCollection.length > 0 && (
+        <section id="scummvm" className="category">
+          <h2>
+            ScummVM Collection <span className="muted small">{collection.length}</span>
+          </h2>
+          <div className="collection-tools">
+            <p className="muted small">
+              Classic adventures from the eXoScummVM collection. They run on our server and stream to your browser.
+            </p>
+            <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Filter by genre">
+              <option value="">All genres</option>
+              {genres.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </div>
+          {collection.length === 0 ? (
+            <p className="muted">No games in the collection match.</p>
+          ) : (
+            <div className="game-grid">{shown.map(tile)}</div>
+          )}
+          {shown.length < collection.length && (
+            <button className="btn show-all" onClick={() => setShowAll(true)}>
+              Show all {collection.length} games
+            </button>
+          )}
+          {hiddenAdult > 0 && (
+            <div className="card adult-gate">
+              <p>{hiddenAdult} adult-rated games in the collection are hidden.</p>
+              <button className="btn" onClick={confirmAdult}>
+                I'm 18 or over, show them
+              </button>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

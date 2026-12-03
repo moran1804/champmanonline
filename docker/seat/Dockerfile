@@ -1,10 +1,12 @@
-# A "seat": one Windows game running in Wine on a virtual screen, streamed to the browser with noVNC.
+# A "seat": one game running on a virtual screen, streamed to the browser with noVNC. Windows games run
+# in Wine; ScummVM games run in the native Linux ScummVM.
 # Arch's Wine is built in WoW64 mode, so 32-bit games run without 32-bit Linux libraries.
 FROM archlinux:latest
 
 RUN pacman -Syu --noconfirm --disable-sandbox \
       wine tigervnc unshield libarchive xdotool xorg-xdpyinfo xorg-xrandr ttf-liberation python python-pip \
       pulseaudio libpulse socat \
+      scummvm soundfont-fluid mesa \
  && pacman -Scc --noconfirm \
  && rm -rf /var/cache/pacman/pkg/*
 

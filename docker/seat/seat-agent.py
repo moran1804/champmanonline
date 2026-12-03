@@ -14,6 +14,7 @@ import hmac
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -28,6 +29,9 @@ TOKEN = os.environ.get("SEAT_TOKEN", "")
 MAX_SAVE_BYTES = 200 * 1024 * 1024
 CD_LETTERS = ["d", "e", "f", "g"]
 LINK_OVER_BYTES = 64 * 1024 * 1024
+NATIVE_ROOT = "/home/player/native"
+# Native (non-Wine) programs a game config may start.
+NATIVE_PROGRAMS = {"scummvm": "/usr/bin/scummvm"}
 
 lock = threading.Lock()
 state = {"proc": None, "workdir": None, "baseline": {}}
@@ -72,8 +76,60 @@ def stop_game():
     state["proc"] = None
 
 
+def apply_save(workdir: str, save_zip: bytes):
+    if not save_zip:
+        return
+    with zipfile.ZipFile(io.BytesIO(save_zip)) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            dest = inside(workdir, info.filename)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with z.open(info) as src, open(dest, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def reset_screen():
+    # Start every session on the default screen mode (a previous game may have changed it). Set the
+    # output's mode, not just the screen size, and restore the physical size (96 DPI): each game
+    # mode change rescales the millimetre size with rounding, and once it reaches 0 Wine's next
+    # mode change fails (X error RRSetScreenSize BadValue) and the game crashes.
+    subprocess.run(["xrandr", "--output", "VNC-0", "--mode", os.environ.get("SEAT_GEOMETRY", "800x600"), "--dpi", "96"],
+                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def start_native(cfg: dict, save_zip: bytes):
+    """A native Linux program (ScummVM): no Wine prefix, the game data is read straight from the
+    read-only games folder, and the work folder holds only what the game writes (config, saves)."""
+    program = NATIVE_PROGRAMS.get(cfg["exe"])
+    if not program:
+        raise ValueError(f"unknown native program {cfg['exe']}")
+    data = inside(GAMES_ROOT, os.path.join(cfg["folder"], cfg.get("dataDir", ".")))
+    if not os.path.isdir(data):
+        raise ValueError("game data not found")
+    workdir = os.path.join(NATIVE_ROOT, re.sub(r"[^A-Za-z0-9_-]", "_", cfg.get("id", "game")))
+    shutil.rmtree(workdir, ignore_errors=True)
+    os.makedirs(workdir)
+    state["baseline"] = {}
+    state["workdir"] = workdir
+    apply_save(workdir, save_zip)
+    reset_screen()
+    args = [str(a).replace("{workdir}", workdir).replace("{data}", data) for a in cfg.get("args", [])]
+    env = {**os.environ, **{str(k): str(v) for k, v in (cfg.get("env") or {}).items()}}
+    state["proc"] = subprocess.Popen(
+        [program, *args],
+        cwd=workdir,
+        env=env,
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def start(cfg: dict, save_zip: bytes):
     stop_game()
+    if cfg.get("native"):
+        return start_native(cfg, save_zip)
     master = inside(GAMES_ROOT, os.path.join(cfg["folder"], cfg["installDir"]))
     if not os.path.isdir(master):
         raise ValueError("master copy not found")
@@ -92,15 +148,7 @@ def start(cfg: dict, save_zip: bytes):
     state["baseline"] = file_stats(workdir)
     state["workdir"] = workdir
 
-    if save_zip:
-        with zipfile.ZipFile(io.BytesIO(save_zip)) as z:
-            for info in z.infolist():
-                if info.is_dir():
-                    continue
-                dest = inside(workdir, info.filename)
-                os.makedirs(os.path.dirname(dest), exist_ok=True)
-                with z.open(info) as src, open(dest, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
+    apply_save(workdir, save_zip)
 
     # The game's CDs: each drive letter points at an unpacked disc (its .windows-label gives the
     # volume name). "discDir" is the single-disc shorthand for D:.
@@ -129,12 +177,7 @@ def start(cfg: dict, save_zip: bytes):
         subprocess.run(["wine", "reg", "add", "HKCU\\Software\\Wine\\AppDefaults\\" + os.path.basename(cfg["exe"]) + "\\DllOverrides",
                         "/v", dll, "/d", order, "/f"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # Start every session on the default screen mode (a previous game may have changed it). Set the
-    # output's mode, not just the screen size, and restore the physical size (96 DPI): each game
-    # mode change rescales the millimetre size with rounding, and once it reaches 0 Wine's next
-    # mode change fails (X error RRSetScreenSize BadValue) and the game crashes.
-    subprocess.run(["xrandr", "--output", "VNC-0", "--mode", os.environ.get("SEAT_GEOMETRY", "800x600"), "--dpi", "96"],
-                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    reset_screen()
 
     # Registry keys the installer wrote (into the 32-bit view, as the 32-bit installer did).
     if cfg.get("registry"):

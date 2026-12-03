@@ -973,6 +973,23 @@ a {
 .adult-gate p {
   margin: 0;
 }
+.collection-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.collection-tools p {
+  margin: 0;
+}
+.collection-tools select {
+  max-width: 100%;
+}
+.show-all {
+  margin: 1rem 0;
+}
 
 .mouse-hint {
   white-space: nowrap;

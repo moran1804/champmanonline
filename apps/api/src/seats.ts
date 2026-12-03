@@ -123,7 +123,7 @@ async function startSession(userId: number, game: Game, slot: number): Promise<S
   try {
     const save = readSave(userId, game.id, slot);
     if (save) s.lastSaveHash = crypto.createHash("sha256").update(save).digest("hex");
-    const cfg = { folder: game.folder, ...game.seat };
+    const cfg = { id: game.id, folder: game.folder, ...game.seat };
     await serial(s, () =>
       agent(seat, "POST", "/start", {
         body: save ?? Buffer.alloc(0),

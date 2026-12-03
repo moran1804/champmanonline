@@ -17,6 +17,11 @@ export type GameSummary = {
   /** Why it can't be played, if it never will be (otherwise it's "Coming soon"). */
   unavailable: string | null;
   hasCover: boolean;
+  /** Imported collection ("scummvm"), shown in its own section; null for the main library. */
+  collection: string | null;
+  /** Platform shown on the tile instead of DOS/Windows, e.g. "Macintosh". */
+  platformLabel: string | null;
+  genre: string | null;
 };
 
 export type GameDetail = {

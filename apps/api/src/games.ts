@@ -64,13 +64,28 @@ export type Game = {
   manualFile?: string;
   /** Windows games: how a seat runs it. Paths are relative to the version folder. */
   seat?: SeatGame;
+  /** Games from an imported collection (e.g. "scummvm") get their own section in the library. */
+  collection?: string;
+  /** Shown instead of DOS/Windows on the game's tile, e.g. "Macintosh" or "CD Windows". */
+  platformLabel?: string;
+  /** Genre for the collection's filter. */
+  genre?: string;
+  developer?: string;
 };
 
 export type SeatGame = {
-  /** Ready-installed copy of the game (copied fresh for every session). */
-  installDir: string;
+  /**
+   * Native Linux program instead of Wine (ScummVM). Then exe is a program name the seat allows
+   * ("scummvm"), dataDir is the game data, and args may use {workdir} and {data}; the Windows-only
+   * fields below are ignored.
+   */
+  native?: boolean;
+  /** Native games: the game data folder, relative to the version folder (read-only). */
+  dataDir?: string;
+  /** Ready-installed copy of the game (copied fresh for every session). Wine games only. */
+  installDir?: string;
   /** Where the installer put it, e.g. "C:\\Program Files (x86)\\Championship Manager 01-02". */
-  windowsPath: string;
+  windowsPath?: string;
   /** Executable inside the install folder. */
   exe: string;
   args?: string[];
@@ -88,26 +103,76 @@ export type SeatGame = {
   env?: Record<string, string>;
 };
 
+/**
+ * The site's own catalog plus imported collections that live with the game files
+ * (games/<Collection>/catalog.json, e.g. the eXoScummVM import), so those can be added to or fixed
+ * without rebuilding the app. Each file is re-read only when it changes.
+ */
+const COLLECTION_CATALOGS = ["ScummVM/catalog.json"];
+const catalogCache = new Map<string, { mtimeMs: number; games: Game[] }>();
+let merged: { key: string; games: Game[]; byId: Map<string, Game> } | null = null;
+
+function readCatalogFile(file: string): Game[] {
+  let st: fs.Stats;
+  try {
+    st = fs.statSync(file);
+  } catch {
+    catalogCache.delete(file);
+    return [];
+  }
+  const hit = catalogCache.get(file);
+  if (hit && hit.mtimeMs === st.mtimeMs) return hit.games;
+  const games = JSON.parse(fs.readFileSync(file, "utf8")) as Game[];
+  catalogCache.set(file, { mtimeMs: st.mtimeMs, games });
+  return games;
+}
+
 export function loadCatalog(): Game[] {
-  return JSON.parse(fs.readFileSync(config.catalogPath, "utf8")) as Game[];
+  const parts = [config.catalogPath, ...COLLECTION_CATALOGS.map((f) => path.join(config.gamesRoot, f))].map((f) => ({
+    f,
+    games: readCatalogFile(f),
+  }));
+  const key = parts.map((p) => `${p.f}:${catalogCache.get(p.f)?.mtimeMs ?? 0}`).join("|");
+  if (merged?.key !== key) {
+    const games: Game[] = [];
+    const byId = new Map<string, Game>();
+    for (const p of parts)
+      for (const g of p.games)
+        if (!byId.has(g.id)) {
+          byId.set(g.id, g);
+          games.push(g);
+        }
+    merged = { key, games, byId };
+    coverCache.clear();
+  }
+  return merged.games;
 }
 
 export function getGame(id: string): Game | undefined {
-  return loadCatalog().find((g) => g.id === id);
+  loadCatalog();
+  return merged?.byId.get(id);
 }
 
 function gameDir(game: Game) {
   return path.join(config.gamesRoot, game.folder, game.gameSubdir ?? "Game Files");
 }
 
+/** Cover lookups, cached for a minute (the library lists hundreds of games). */
+const coverCache = new Map<string, { at: number; file: string | null }>();
+
 function findCover(game: Game): string | null {
+  const hit = coverCache.get(game.id);
+  if (hit && Date.now() - hit.at < 60_000) return hit.file;
   const dir = path.join(config.gamesRoot, game.coverFolder ?? game.folder);
+  let file: string | null = null;
   try {
     const f = fs.readdirSync(dir).find((n) => /(_cover_.*|^cover)\.(webp|jpe?g|png|gif)$/i.test(n));
-    return f ? path.join(dir, f) : null;
+    file = f ? path.join(dir, f) : null;
   } catch {
-    return null;
+    file = null;
   }
+  coverCache.set(game.id, { at: Date.now(), file });
+  return file;
 }
 
 /** A manual PDF in the version folder, e.g. "Game Files/<folder>/manual.pdf" (any name containing "manual"). */
@@ -137,8 +202,11 @@ function lookupFileFor(game: Game): string | null {
 export function isPlayable(game: Game): boolean {
   if (!game.enabled) return false;
   if (game.emulator === "jsdos") return !!game.dosbox && fs.existsSync(gameDir(game));
-  if (game.emulator === "wine")
-    return config.seats.length > 0 && !!game.seat && fs.existsSync(path.join(config.gamesRoot, game.folder, game.seat.installDir));
+  if (game.emulator === "wine") {
+    if (config.seats.length === 0 || !game.seat) return false;
+    const dir = game.seat.native ? (game.seat.dataDir ?? ".") : game.seat.installDir;
+    return !!dir && fs.existsSync(path.join(config.gamesRoot, game.folder, dir));
+  }
   return false;
 }
 
@@ -309,6 +377,9 @@ export async function gameRoutes(app: FastifyInstance) {
         playable: isPlayable(g),
         unavailable: g.unavailable ?? null,
         hasCover: findCover(g) !== null,
+        collection: g.collection ?? null,
+        platformLabel: g.platformLabel ?? null,
+        genre: g.genre ?? null,
       })),
     };
   });
