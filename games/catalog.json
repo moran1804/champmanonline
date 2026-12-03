@@ -398,10 +398,29 @@
     "year": 2003,
     "platform": "windows",
     "category": "championship-manager",
-    "emulator": "tbd",
-    "enabled": false,
+    "emulator": "wine",
+    "enabled": true,
     "folder": "Championship_Manager_Season_03_04_Win_ISO_EN",
-    "unavailable": "Its original disc uses SafeDisc copy protection, which can't run on today's systems."
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\Program Files (x86)\\Championship Manager 03-04",
+      "exe": "cm0304.exe"
+    },
+    "note": "This game runs on our server and is streamed to your browser, so it needs a steady connection. Save inside the game as usual: your saved games are copied to the cloud every minute and when you exit.",
+    "controls": [
+      [
+        "Mouse",
+        "Point and click everything: menus, squad, tactics and Continue"
+      ],
+      [
+        "Keyboard",
+        "Type names when asked"
+      ],
+      [
+        "Esc",
+        "Close a window / go back"
+      ]
+    ]
   },
   {
     "id": "monkey1",
