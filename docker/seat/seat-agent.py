@@ -148,9 +148,12 @@ def start(cfg: dict, save_zip: bytes):
         subprocess.run(["wine", "C:\\windows\\syswow64\\regedit.exe", "/S", "Z:" + tmp.replace("/", "\\")], check=False)
         subprocess.run(["wineserver", "-w"], check=False, timeout=60)
 
+    # Per-game environment, e.g. Seven Kingdoms' SKCONFIG pointing its saves into the game folder.
+    env = {**os.environ, **{str(k): str(v) for k, v in (cfg.get("env") or {}).items()}}
     state["proc"] = subprocess.Popen(
         ["wine", cfg["exe"], *cfg.get("args", [])],
         cwd=workdir,
+        env=env,
         start_new_session=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

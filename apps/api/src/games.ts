@@ -84,6 +84,8 @@ export type SeatGame = {
   dllOverrides?: Record<string, string>;
   /** .reg file with the installer's registry keys. */
   registry?: string;
+  /** Environment variables for the game, e.g. Seven Kingdoms' SKCONFIG to keep saves in its folder. */
+  env?: Record<string, string>;
 };
 
 export function loadCatalog(): Game[] {

@@ -2474,5 +2474,197 @@
         "Skip a movie / options menu"
       ]
     ]
+  },
+  {
+    "id": "lure",
+    "title": "Lure of the Temptress",
+    "year": 1992,
+    "platform": "dos",
+    "category": "point-and-click",
+    "emulator": "jsdos",
+    "enabled": true,
+    "folder": "RetroPCGames/lure",
+    "gameSubdir": ".",
+    "exclude": [
+      "cover.jpg",
+      "Manual.pdf",
+      "PROTECT.PDF",
+      "README",
+      "notes.txt"
+    ],
+    "dosbox": {
+      "cycles": "max 50%",
+      "autoexec": [
+        "mount c .",
+        "c:",
+        "lure"
+      ]
+    },
+    "manualFile": "Manual.pdf",
+    "note": "Revolution's official freeware release. If the game stops to ask a copy-protection question, move the pointer to the top of the screen and choose Restart from the menu: Revolution's own instructions say this skips the check.",
+    "mouseLock": true,
+    "controls": [
+      [
+        "Left-click",
+        "Walk, or do the obvious thing with what you click"
+      ],
+      [
+        "Right-click",
+        "Menu of actions for whatever is under the pointer"
+      ],
+      [
+        "Top of the screen",
+        "Menu: save, restore, restart and quit"
+      ]
+    ]
+  },
+  {
+    "id": "bass",
+    "title": "Beneath a Steel Sky",
+    "year": 1994,
+    "platform": "windows",
+    "category": "point-and-click",
+    "emulator": "wine",
+    "enabled": true,
+    "folder": "RetroPCGames/bass",
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\GAMES\\BASS",
+      "exe": "scummvm.exe",
+      "args": [
+        "--config=C:\\GAMES\\BASS\\scummvm.ini",
+        "--savepath=C:\\GAMES\\BASS\\SAVES",
+        "--path=C:\\GAMES\\BASS\\GAME",
+        "--fullscreen",
+        "--auto-detect"
+      ]
+    },
+    "note": "Revolution's official freeware CD version with full speech. It runs in ScummVM (the official way to play this release) on our server and streams to your browser.",
+    "controls": [
+      [
+        "Left-click",
+        "Walk / look at something"
+      ],
+      [
+        "Right-click",
+        "Use, pick up or talk to it"
+      ],
+      [
+        "Top of the screen",
+        "Your inventory"
+      ],
+      [
+        "F5",
+        "Game menu: save, load and quit"
+      ],
+      [
+        "Ctrl + F5",
+        "ScummVM menu: save, load, options and quit"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of speech"
+      ]
+    ]
+  },
+  {
+    "id": "fotaq",
+    "title": "Flight of the Amazon Queen",
+    "year": 1995,
+    "platform": "windows",
+    "category": "point-and-click",
+    "emulator": "wine",
+    "enabled": true,
+    "folder": "RetroPCGames/fotaq",
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\GAMES\\FOTAQ",
+      "exe": "scummvm.exe",
+      "args": [
+        "--config=C:\\GAMES\\FOTAQ\\scummvm.ini",
+        "--savepath=C:\\GAMES\\FOTAQ\\SAVES",
+        "--path=C:\\GAMES\\FOTAQ\\GAME",
+        "--fullscreen",
+        "--auto-detect"
+      ]
+    },
+    "note": "The official freeware CD version with full speech. It runs in ScummVM (the official way to play this release) on our server and streams to your browser.",
+    "controls": [
+      [
+        "Left-click",
+        "Pick a verb at the bottom, then click a person or thing"
+      ],
+      [
+        "Right-click",
+        "Do the obvious action straight away"
+      ],
+      [
+        "F1",
+        "Journal: save, load and options"
+      ],
+      [
+        "Ctrl + F5",
+        "ScummVM menu: save, load, options and quit"
+      ],
+      [
+        "Esc",
+        "Skip a cut-scene"
+      ],
+      [
+        ".",
+        "Skip the current line of speech"
+      ]
+    ]
+  },
+  {
+    "id": "sevenkingdoms",
+    "title": "Seven Kingdoms: Ancient Adversaries",
+    "year": 1998,
+    "platform": "windows",
+    "category": "strategy-sim",
+    "emulator": "wine",
+    "enabled": true,
+    "folder": "RetroPCGames/sevenkingdoms",
+    "seat": {
+      "installDir": "Installed",
+      "windowsPath": "C:\\GAMES\\7KAA",
+      "exe": "7kaa.exe",
+      "env": {
+        "SKCONFIG": "C:\\GAMES\\7KAA\\SAVE"
+      }
+    },
+    "manualFile": "Installed/7kaa-manual.pdf",
+    "note": "Enlight's official free release (open source since 2009, maintained by 7kfans). It runs on our server and streams to your browser.",
+    "edgeScroll": true,
+    "controls": [
+      [
+        "Left-click",
+        "Select a unit, town or building"
+      ],
+      [
+        "Drag",
+        "Draw a box to select several units"
+      ],
+      [
+        "Right-click",
+        "Move, attack or work with the selected units"
+      ],
+      [
+        "Arrow keys",
+        "Scroll the map (hold one; the pointer moves to that edge until you let go)"
+      ],
+      [
+        "Mouse at screen edge",
+        "Scroll the map"
+      ],
+      [
+        "Mouse wheel",
+        "Scroll the map up and down"
+      ]
+    ]
   }
 ]
