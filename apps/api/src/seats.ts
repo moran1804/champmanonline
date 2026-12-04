@@ -37,6 +37,11 @@ type Session = {
 /** seat name → session (seats not in the map are free). */
 const sessions = new Map<string, Session>();
 
+/** Games someone is playing on a seat right now. */
+export function activeSeatGames(): Set<string> {
+  return new Set([...sessions.values()].map((s) => s.gameId));
+}
+
 const log = { info: (_m: string) => {}, warn: (_m: string) => {} };
 
 async function agent(seat: string, method: "GET" | "POST", path: string, opts: { body?: Buffer; headers?: Record<string, string> } = {}) {

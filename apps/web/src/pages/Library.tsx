@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, type GameSummary } from "../api";
+import { api, formatBytes, type GameInspect, type GameSummary } from "../api";
 import { useAuth } from "../auth";
 
 /** Library genres, in display order (the API and the ScummVM import use the same names). */
@@ -83,8 +83,14 @@ export function LibraryPage() {
     }
   });
   const searchRef = useRef<HTMLInputElement>(null);
+  // Admins: pick games to remove (their files are deleted by the NAS cleanup job later).
+  const [manage, setManage] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirm, setConfirm] = useState<{ games: GameInspect[] | null; busy: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const approved = user?.status === "approved";
+  const admin = user?.role === "admin";
   // The search box updates at once; the address follows shortly after typing stops.
   const [q, setQ] = useState(() => params.get("q") ?? "");
   const urlQ = params.get("q") ?? "";
@@ -96,12 +102,15 @@ export function LibraryPage() {
   const sort = params.get("sort") ?? "";
   const filtering = !!(q.trim() || genre || platform || decade || theme || source);
 
-  useEffect(() => {
-    if (!approved) return;
+  function loadGames() {
     api
       .games()
       .then((r) => setGames(r.games))
       .catch((e) => setError((e as Error).message));
+  }
+
+  useEffect(() => {
+    if (approved) loadGames();
   }, [approved]);
 
   // "/" jumps to the search box, as on many sites.
@@ -201,6 +210,46 @@ export function LibraryPage() {
     }
   }
 
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function startRemove() {
+    const ids = [...selected];
+    setConfirm({ games: null, busy: true });
+    try {
+      const r = await api.admin.inspectGames(ids);
+      setConfirm({ games: r.games, busy: false });
+    } catch (e) {
+      setConfirm(null);
+      setNotice((e as Error).message);
+    }
+  }
+
+  async function doRemove() {
+    const ids = (confirm?.games ?? []).filter((g) => !g.problem).map((g) => g.id);
+    setConfirm((c) => c && { ...c, busy: true });
+    try {
+      const r = await api.admin.removeGames(ids);
+      setNotice(
+        `Removed ${r.removed.length} game${r.removed.length === 1 ? "" : "s"}. ` +
+          (r.skipped.length ? `${r.skipped.length} couldn't be removed. ` : "") +
+          "Their files are deleted in 10–25 minutes; until then you can undo it on the Admin page.",
+      );
+      setSelected(new Set());
+      setConfirm(null);
+      loadGames();
+    } catch (e) {
+      setConfirm(null);
+      setNotice((e as Error).message);
+    }
+  }
+
   function tile(g: GameSummary) {
     const body = (
       <>
@@ -223,6 +272,23 @@ export function LibraryPage() {
         </div>
       </>
     );
+    if (manage) {
+      const on = selected.has(g.id);
+      return (
+        <button
+          key={g.id}
+          type="button"
+          className={`game-tile managing${on ? " selected" : ""}`}
+          aria-pressed={on}
+          onClick={() => toggle(g.id)}
+        >
+          <span className="select-mark" aria-hidden>
+            {on ? "✓" : ""}
+          </span>
+          {body}
+        </button>
+      );
+    }
     return g.playable ? (
       <Link key={g.id} to={`/games/${g.id}`} className="game-tile">
         {body}
@@ -267,6 +333,13 @@ export function LibraryPage() {
     if (sort === "az") return a.title.localeCompare(b.title);
     return (words.length ? relevance(a) - relevance(b) : 0) || browseOrder(a, b);
   });
+
+  // What "Select all" picks: the current results, or everything in the browse view.
+  const selectable = filtering ? results : base.filter((g) => adultOk || g.category !== "adult");
+  const totalBytes = (confirm?.games ?? []).filter((g) => !g.problem).reduce((n, g) => n + g.bytes, 0);
+  const totalSaves = (confirm?.games ?? []).filter((g) => !g.problem).reduce((n, g) => n + g.saves, 0);
+  const blocked = (confirm?.games ?? []).filter((g) => g.problem);
+  const removable = (confirm?.games?.length ?? 0) - blocked.length;
 
   const adultGate = (count: number) => (
     <div className="card adult-gate">
@@ -346,8 +419,27 @@ export function LibraryPage() {
               Clear
             </button>
           )}
+          {admin && (
+            <button
+              className={`btn small${manage ? " primary" : ""}`}
+              onClick={() => {
+                setManage(!manage);
+                setSelected(new Set());
+              }}
+            >
+              {manage ? "Done" : "Manage"}
+            </button>
+          )}
         </div>
       </div>
+      {notice && (
+        <p className="card notice-line">
+          {notice}{" "}
+          <button className="link-btn" onClick={() => setNotice(null)}>
+            OK
+          </button>
+        </p>
+      )}
 
       <nav className="genre-chips" aria-label="Genres">
         <button className={genre ? "" : "active"} onClick={() => set("genre", "")}>
@@ -400,6 +492,77 @@ export function LibraryPage() {
             </section>
           );
         })
+      )}
+
+      {manage && (
+        <div className="manage-bar" role="region" aria-label="Remove games">
+          <span>
+            <strong>{selected.size}</strong> selected
+          </span>
+          <button className="link-btn" onClick={() => setSelected(new Set(selectable.map((g) => g.id)))}>
+            Select all {selectable.length}
+          </button>
+          {selected.size > 0 && (
+            <button className="link-btn" onClick={() => setSelected(new Set())}>
+              Clear selection
+            </button>
+          )}
+          <button className="btn danger-solid" disabled={selected.size === 0} onClick={startRemove}>
+            Remove…
+          </button>
+        </div>
+      )}
+
+      {confirm && (
+        <div className="modal-backdrop" onClick={() => !confirm.busy && setConfirm(null)}>
+          <div className="card modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h2>Remove games</h2>
+            {!confirm.games ? (
+              <p className="muted">Checking the selected games…</p>
+            ) : (
+              <>
+                <p>
+                  Remove <strong>{removable}</strong> game{removable === 1 ? "" : "s"} from the site? This frees{" "}
+                  <strong>{formatBytes(totalBytes)}</strong>
+                  {totalSaves > 0 && (
+                    <>
+                      {" "}
+                      and deletes <strong>{totalSaves}</strong> player save{totalSaves === 1 ? "" : "s"}
+                    </>
+                  )}
+                  .
+                </p>
+                <p className="muted small">
+                  They disappear from the library now. The files are deleted for good in 10–25 minutes; until then you can
+                  undo it on the Admin page.
+                </p>
+                {blocked.length > 0 && (
+                  <div className="modal-list">
+                    <p className="small">
+                      <strong>{blocked.length}</strong> can't be removed:
+                    </p>
+                    <ul className="small">
+                      {blocked.slice(0, 20).map((g) => (
+                        <li key={g.id}>
+                          {g.title}: {g.problem}
+                        </li>
+                      ))}
+                      {blocked.length > 20 && <li>…and {blocked.length - 20} more</li>}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+            <div className="modal-actions">
+              <button className="btn" disabled={confirm.busy} onClick={() => setConfirm(null)}>
+                Cancel
+              </button>
+              <button className="btn danger-solid" disabled={confirm.busy || removable === 0} onClick={doRemove}>
+                {confirm.busy && confirm.games ? "Removing…" : `Remove ${removable} game${removable === 1 ? "" : "s"}`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

@@ -127,5 +127,31 @@ export const api = {
       request<{ ok: true }>("POST", `/api/admin/users/${id}/password`, { password }),
     setStatus: (id: number, status: User["status"]) =>
       request<{ ok: true }>("POST", `/api/admin/users/${id}/status`, { status }),
+    inspectGames: (ids: string[]) => request<{ games: GameInspect[] }>("POST", "/api/admin/games/inspect", { ids }),
+    removeGames: (ids: string[]) =>
+      request<{ removed: string[]; skipped: { id: string; reason: string }[] }>("POST", "/api/admin/games/remove", { ids }),
+    removedGames: () => request<{ games: RemovedGame[] }>("GET", "/api/admin/games/removed"),
+    restoreGame: (id: string) => request<{ ok: true }>("POST", `/api/admin/games/${encodeURIComponent(id)}/restore`),
   },
 };
+
+/** What removing a game would delete, or why it can't be removed. */
+export type GameInspect = { id: string; title: string; bytes: number; saves: number; problem: string | null };
+
+export type RemovedGame = {
+  game_id: string;
+  title: string;
+  folder: string;
+  collection: string | null;
+  removed_at: number;
+  /** Set once the NAS cleanup job has deleted its files. */
+  purged_at: number | null;
+  bytes: number | null;
+  purge_error: string | null;
+};
+
+export function formatBytes(n: number) {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(0)} MB`;
+  return `${Math.max(1, Math.round(n / 1e3))} KB`;
+}

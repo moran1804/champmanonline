@@ -48,6 +48,19 @@ const migrations: string[] = [
    INSERT INTO users_new SELECT id, email, username, password_hash, role, status, created_at FROM users;
    DROP TABLE users;
    ALTER TABLE users_new RENAME TO users;`,
+  // v3: games an admin removed. They're hidden at once; the NAS cleanup job (deploy/purge-games.py)
+  // deletes their files and saves later and fills in purged_at/bytes. Until then they can be restored.
+  `CREATE TABLE removed_games (
+     game_id TEXT PRIMARY KEY,
+     title TEXT NOT NULL,
+     folder TEXT NOT NULL,
+     collection TEXT,
+     removed_at INTEGER NOT NULL,
+     removed_by INTEGER,
+     purged_at INTEGER,
+     bytes INTEGER,
+     purge_error TEXT
+   );`,
 ];
 
 const { user_version: current } = db.prepare("PRAGMA user_version").get() as { user_version: number };

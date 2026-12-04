@@ -1115,3 +1115,92 @@ a {
   font: 0.8rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
   text-align: center;
 }
+
+/* Admin: removing games from the library */
+.game-tile.managing {
+  position: relative;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.game-tile.managing.selected {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.select-mark {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-weight: 700;
+}
+.game-tile.selected .select-mark {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.manage-bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.manage-bar .btn {
+  margin-left: auto;
+}
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.notice-line {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+.modal {
+  width: min(32rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+.modal h2 {
+  margin-top: 0;
+}
+.modal-list ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.admin-removed {
+  margin-top: 2.5rem;
+}

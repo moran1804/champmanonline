@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import { Zip, type ZipInputFile } from "fflate";
 import { config } from "./config.ts";
 import { requireApproved } from "./auth.ts";
+import { db } from "./db.ts";
 import { findLookupFile, readLookup } from "./lookup.ts";
 
 export type Game = {
@@ -130,6 +131,18 @@ const COLLECTION_CATALOGS = ["ScummVM/catalog.json"];
 const catalogCache = new Map<string, { mtimeMs: number; games: Game[] }>();
 let merged: { key: string; games: Game[]; byId: Map<string, Game> } | null = null;
 
+/** Games an admin removed (hidden everywhere); bumped whenever the list changes. */
+let removed: Set<string> | null = null;
+let removedVersion = 0;
+function removedIds(): Set<string> {
+  removed ??= new Set((db.prepare("SELECT game_id FROM removed_games").all() as { game_id: string }[]).map((r) => r.game_id));
+  return removed;
+}
+export function removedChanged() {
+  removed = null;
+  removedVersion++;
+}
+
 function readCatalogFile(file: string): Game[] {
   let st: fs.Stats;
   try {
@@ -145,18 +158,24 @@ function readCatalogFile(file: string): Game[] {
   return games;
 }
 
+/** Every game in the catalogs, including removed ones (for checks before removing another). */
+export function loadFullCatalog(): Game[] {
+  return [config.catalogPath, ...COLLECTION_CATALOGS.map((f) => path.join(config.gamesRoot, f))].flatMap(readCatalogFile);
+}
+
 export function loadCatalog(): Game[] {
   const parts = [config.catalogPath, ...COLLECTION_CATALOGS.map((f) => path.join(config.gamesRoot, f))].map((f) => ({
     f,
     games: readCatalogFile(f),
   }));
-  const key = parts.map((p) => `${p.f}:${catalogCache.get(p.f)?.mtimeMs ?? 0}`).join("|");
+  const key = parts.map((p) => `${p.f}:${catalogCache.get(p.f)?.mtimeMs ?? 0}`).join("|") + `|removed:${removedVersion}`;
   if (merged?.key !== key) {
     const games: Game[] = [];
     const byId = new Map<string, Game>();
+    const hidden = removedIds();
     for (const p of parts)
       for (const g of p.games)
-        if (!byId.has(g.id)) {
+        if (!byId.has(g.id) && !hidden.has(g.id)) {
           byId.set(g.id, g);
           games.push(g);
         }
