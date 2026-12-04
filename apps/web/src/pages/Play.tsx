@@ -102,6 +102,23 @@ export function PlayPage() {
     };
   }, [touch]);
 
+  // Full screen in Chrome/Edge: claim the Esc key (Keyboard Lock API) for games that lock the mouse,
+  // so a tap of Esc goes to the game; holding Esc still leaves full screen and frees the mouse.
+  useEffect(() => {
+    const kb = (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void>; unlock?: () => void } })
+      .keyboard;
+    if (!game?.mouseLock || !kb?.lock) return;
+    const onChange = () => {
+      if (document.fullscreenElement) void kb.lock!(["Escape"]).catch(() => {});
+      else kb.unlock?.();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      kb.unlock?.();
+    };
+  }, [game?.mouseLock]);
+
   // The manual check comes up as the game starts, so open the results overlay then (once).
   useEffect(() => {
     if (status.kind === "running" && game?.hasLookup && !autoShownRef.current) {
@@ -339,7 +356,7 @@ export function PlayPage() {
           </div>
           {game?.mouseLock && !touch && (
             <span className="muted small mouse-hint" title="The game takes over the mouse so its pointer matches yours">
-              🖱 Click the game to lock the mouse · Esc releases it
+              🖱 Click the game to lock the mouse · Esc releases it · <kbd>`</kbd> sends Esc to the game
             </span>
           )}
           {statusEl}
@@ -441,7 +458,7 @@ export function PlayPage() {
               {touch
                 ? "On a phone or tablet: tap to click, long-press to right-click, and use ⌨ for the keyboard."
                 : game.mouseLock
-                  ? "Click the game to lock the mouse; Esc gives it back. These are the game's default keys."
+                  ? "Click the game to lock the mouse; Esc gives it back. While it's locked, the ` key (left of 1) sends Esc to the game. In full screen on Chrome or Edge, Esc goes to the game and holding Esc gets you out. These are the game's default keys."
                   : "These are the game's default keys."}
             </p>
           </div>

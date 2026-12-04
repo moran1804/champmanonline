@@ -91,6 +91,22 @@ const input = createInput(() => ci);
 let touchMouse: TouchMouseMode = "absolute";
 attachTouch(document.getElementById("dos")!, () => ci, () => touchMouse);
 
+// The browser keeps Esc for releasing a locked mouse and never passes it on, so in games that lock
+// the mouse the ` key (left of 1) sends Esc to the game instead.
+let escStandIn = false;
+for (const type of ["keydown", "keyup"] as const) {
+  window.addEventListener(
+    type,
+    (e) => {
+      if (!escStandIn || e.code !== "Backquote" || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (type === "keydown" && !e.repeat) input.key("esc");
+    },
+    { capture: true },
+  );
+}
+
 const playerApi: PlayerApi = {
   sync: () => sync({ manual: true }),
   shutdown,
@@ -163,6 +179,7 @@ async function start() {
     report({ kind: "loading", message: "Loading game…" });
     const { game } = await api.game(gameId);
     touchMouse = game.touchMouse ?? "absolute";
+    escStandIn = game.mouseLock;
 
     // Fetch the save before starting. If this fails we must not start: an empty session
     // would overwrite the cloud copy on the next auto-sync.
