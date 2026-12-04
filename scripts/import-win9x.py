@@ -4,7 +4,7 @@ boot Windows 98 in DOSBox-X on a seat).
 
 Run on the NAS as root, next to import-scummvm.py (whose metadata helpers it shares):
 
-    sudo python3 import-win9x.py --existing /tmp/catalog.json [--only "Afterlife (1996)" ...]
+    sudo python3 import-win9x.py --existing /tmp/catalog.json [--only "Afterlife (1996)" ...] [--no-boot-check]
 
 For every game with an eXo DOSBox-X config (!win9x/<year>/<game>/Play.conf) it:
   * writes seat-play.conf into the game folder: eXo's config with the paths pointed at the seat
@@ -15,14 +15,22 @@ For every game with an eXo DOSBox-X config (!win9x/<year>/<game>/Play.conf) it:
   * reads the title, year, genre, developer, description and age rating from eXo's LaunchBox data;
   * copies the front box art to cover.<ext> and the manual PDF to manual.pdf in the game's folder.
 
+Then it boot-checks every game: boots it headless in a throwaway container of the seat image (several
+at a time) and looks at the screen after 2 and 3 minutes. A game still on a black screen, sitting on
+the bare Windows desktop, or whose DOSBox-X quit is left out. Results are cached by game and config
+(_meta/boot-check.json, with a screenshot of each in _meta/boot-shots), so re-runs carry on where
+they stopped and only check new or changed games.
+
 Games that eXo runs in 86Box or PCBox instead (no Play.conf) are left out, as are games already in
 the site's own catalog. Everything skipped is listed in import-report.txt next to the catalog.
 """
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -37,6 +45,139 @@ OWNER = (3000, 0)  # moran1804:root, like the rest of the games folder
 SCREEN = "1024x768"
 SOUNDFONT = "/usr/share/soundfonts/FluidR3_GM.sf2"
 TEMPLATE = "seat-play.conf"
+SEAT_IMAGE = "ghcr.io/moran1804/champmanonline-seat:latest"
+BOOT_CACHE = os.path.join(META, "boot-check.json")
+BOOT_SHOTS = os.path.join(META, "boot-shots")
+DESKTOP_REF = os.path.join(META, "boot-ref-desktop.png")  # eXo's Windows 98 desktop, no game running
+BOOT_WORKERS = 8
+
+# Runs inside the seat image: boots each game ([id, folder, dataDir, template]) on its own virtual
+# screen, BOOT_WORKERS at a time, and prints one JSON line [id, problem or null] per game.
+BOOT_HELPER = r"""
+import json, os, re, shutil, socket, struct, subprocess, sys, threading, time, zlib, queue
+jobs = json.load(sys.stdin)
+WORKERS = int(os.environ["WORKERS"])
+CHECKS = [120, 180]
+out_lock = threading.Lock()
+
+def read_png(path):
+    d = open(path, "rb").read()
+    pos, w, h, idat = 8, 0, 0, b""
+    while pos < len(d):
+        n = struct.unpack(">I", d[pos:pos+4])[0]; tag = d[pos+4:pos+8]; body = d[pos+8:pos+8+n]; pos += 12 + n
+        if tag == b"IHDR": w, h = struct.unpack(">II", body[:8])
+        elif tag == b"IDAT": idat += body
+    raw = zlib.decompress(idat)
+    return w, h, [raw[r*(w*3+1)+1:(r+1)*(w*3+1)] for r in range(h)]  # vncshot.py writes filter 0, RGB
+
+REF = read_png("/ref.png")
+
+def grab(port):
+    s = socket.create_connection(("127.0.0.1", port), timeout=20)
+    def recv(n):
+        b = b""
+        while len(b) < n:
+            c = s.recv(n - len(b))
+            if not c: raise EOFError
+            b += c
+        return b
+    s.sendall(recv(12)); n = recv(1)[0]; recv(n); s.sendall(b"\x01"); recv(4); s.sendall(b"\x01")
+    w, h = struct.unpack(">HH", recv(4)); recv(16); recv(struct.unpack(">I", recv(4))[0])
+    s.sendall(struct.pack(">B3xBBBBHHHBBB3x", 0, 32, 24, 0, 1, 255, 255, 255, 16, 8, 0))
+    s.sendall(struct.pack(">BxHi", 2, 1, 0))
+    s.sendall(struct.pack(">BBHHHH", 3, 0, 0, 0, w, h))
+    fb = bytearray(w * h * 4)
+    while True:
+        t = recv(1)[0]
+        if t == 0:
+            recv(1)
+            for _ in range(struct.unpack(">H", recv(2))[0]):
+                x, y, rw, rh, enc = struct.unpack(">HHHHi", recv(12))
+                if enc == -223: continue
+                data = recv(rw * rh * 4)
+                for row in range(rh):
+                    o = ((y + row) * w + x) * 4
+                    fb[o:o + rw * 4] = data[row * rw * 4:(row + 1) * rw * 4]
+            break
+        elif t == 3: recv(3); recv(struct.unpack(">I", recv(4))[0])
+    s.close()
+    return w, h, fb
+
+def classify(w, h, fb):
+    dark = same = total = 0
+    for y in range(0, h, 8):
+        refrow = REF[2][y] if y < REF[1] else b""
+        for x in range(0, w, 8):
+            o = (y * w + x) * 4
+            b, g, r = fb[o], fb[o+1], fb[o+2]
+            total += 1
+            if r + g + b < 40: dark += 1
+            if x * 3 + 2 < len(refrow):
+                rr, rg, rb = refrow[x*3], refrow[x*3+1], refrow[x*3+2]
+                if abs(rr - r) + abs(rg - g) + abs(rb - b) < 40: same += 1
+    if dark > total * 0.985: return "black"
+    if same > total * 0.85: return "desktop"
+    return "game"
+
+def png(path, w, h, fb):
+    raw = bytearray()
+    for row in range(h):
+        raw.append(0)
+        line = fb[row * w * 4:(row + 1) * w * 4]
+        for i in range(0, len(line), 4): raw += bytes((line[i + 2], line[i + 1], line[i]))
+    def chunk(tag, data): return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+    open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))
+
+def check(slot, gid, folder, data_dir, template):
+    work = f"/tmp/bc/{slot}"
+    shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+    data = f"/games/{folder}/{data_dir}"
+    lines = []
+    for line in open(f"{data}/{template}", encoding="utf-8").read().split("\n"):
+        m = re.match(r"\{fresh:[^}]+\}", line)
+        if m: line = line[m.end():]
+        lines.append(line.replace("{workdir}", work).replace("{data}", data).replace("{games}", "/games"))
+    open(f"{work}/play.conf", "w").write("\n".join(lines))
+    disp = 20 + slot
+    for f in (f"/tmp/.X{disp}-lock", f"/tmp/.X11-unix/X{disp}"):
+        try: os.remove(f)
+        except OSError: pass
+    x = subprocess.Popen(["Xvnc", f":{disp}", "-geometry", "1024x768", "-depth", "24", "-SecurityTypes", "None",
+                          "-rfbport", str(5900 + disp), "-localhost", "yes"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    env = dict(os.environ, DISPLAY=f":{disp}", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software", HOME=work)
+    d = subprocess.Popen(["dosbox-x", "-conf", f"{work}/play.conf", "-nomenu", "-fastlaunch"], cwd=work, env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    t0 = time.time(); problem = None; frame = None
+    try:
+        for t in CHECKS:
+            while time.time() - t0 < t and d.poll() is None: time.sleep(1)
+            if d.poll() is not None:
+                problem = f"DOSBox-X quit after {int(time.time() - t0)} s"; break
+            frame = grab(5900 + disp)
+            kind = classify(*frame)
+            if kind == "game": problem = None; break
+            problem = {"black": "still a black screen after %d s", "desktop": "Windows started but the game didn't (bare desktop after %d s)"}[kind] % t
+    except Exception as e:
+        problem = f"check failed: {e}"
+    finally:
+        d.kill(); x.kill(); d.wait(); x.wait()
+        if frame: png(f"/shots/{gid}.png", *frame)
+        shutil.rmtree(work, ignore_errors=True)
+    return problem
+
+q = queue.Queue()
+for j in jobs: q.put(j)
+def worker(slot):
+    while True:
+        try: j = q.get_nowait()
+        except queue.Empty: return
+        p = check(slot, *j)
+        with out_lock: print(json.dumps([j[0], p]), flush=True)
+ts = [threading.Thread(target=worker, args=(i,)) for i in range(WORKERS)]
+for t in ts: t.start()
+for t in ts: t.join()
+"""
 
 _spec = importlib.util.spec_from_file_location("svm", os.path.join(os.path.dirname(os.path.abspath(__file__)), "import-scummvm.py"))
 svm = importlib.util.module_from_spec(_spec)
@@ -166,10 +307,66 @@ def seat_conf(text, data_dir):
     return "\n".join(out) + "\n", problems
 
 
+def boot_check(catalog, report, image):
+    """Leave out games that don't get past booting (see the module docstring)."""
+    def key(g):
+        with open(os.path.join(ROOT, g["folder"][len("Win9x/"):], g["seat"]["dataDir"], TEMPLATE), "rb") as f:
+            return g["id"] + "|" + hashlib.sha256(f.read()).hexdigest()[:16]
+    try:
+        cache = json.load(open(BOOT_CACHE))
+    except (OSError, ValueError):
+        cache = {}
+    keys = {g["id"]: key(g) for g in catalog}
+    todo = [g for g in catalog if keys[g["id"]] not in cache]
+    if todo:
+        os.makedirs(BOOT_SHOTS, exist_ok=True)
+        print(f"boot-checking {len(todo)} games, {BOOT_WORKERS} at a time (about {len(todo) * 3 // BOOT_WORKERS + 1} minutes)", flush=True)
+        jobs = [[g["id"], g["folder"], g["seat"]["dataDir"], TEMPLATE] for g in todo]
+        # The helper goes in as a file: TrueNAS's docker wrapper (sudo) mangles long arguments.
+        helper = os.path.join(META, "boot-helper.py")
+        with open(helper, "w") as f:
+            f.write(BOOT_HELPER)
+        proc = subprocess.Popen(
+            ["docker", "run", "--rm", "-i", "--network", "none", "--user", "0", "--entrypoint", "python3",
+             "-e", f"WORKERS={BOOT_WORKERS}", "-v", f"{os.path.dirname(ROOT)}:/games:ro", "-v", f"{BOOT_SHOTS}:/shots",
+             "-v", f"{DESKTOP_REF}:/ref.png:ro", "-v", f"{helper}:/helper.py:ro", image, "/helper.py"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        proc.stdin.write(json.dumps(jobs))
+        proc.stdin.close()
+        done = 0
+
+        def save_cache():
+            with open(BOOT_CACHE + ".tmp", "w") as f:
+                json.dump(cache, f, indent=1)
+            os.replace(BOOT_CACHE + ".tmp", BOOT_CACHE)
+
+        for line in proc.stdout:
+            try:
+                gid, problem = json.loads(line)
+            except ValueError:
+                continue
+            if gid in keys:
+                cache[keys[gid]] = problem
+                done += 1
+                if problem:
+                    print(f"  {gid}: {problem}", flush=True)
+                if done % 8 == 0:
+                    save_cache()
+                    print(f"  {done}/{len(todo)} boot-checked", flush=True)
+        save_cache()
+        if proc.wait() != 0 or done < len(todo):
+            sys.exit(f"boot check stopped after {done} of {len(todo)} games; run again to carry on")
+    failed = [g for g in catalog if cache.get(keys[g["id"]])]
+    report["skipped (didn't get past booting)"] = [f"{g['title']}  ({g['folder']}): {cache[keys[g['id']]]}" for g in failed]
+    return [g for g in catalog if not cache.get(keys[g["id"]])]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--existing", required=True, help="the site's own catalog.json (its titles are skipped)")
     ap.add_argument("--only", nargs="*", help="import just these game folders (e.g. for a trial)")
+    ap.add_argument("--no-boot-check", action="store_true", help="skip the boot check (and its exclusions)")
+    ap.add_argument("--image", default=SEAT_IMAGE)
     args = ap.parse_args()
 
     site = json.load(open(args.existing))
@@ -284,6 +481,9 @@ def main():
         if has_manual:
             entry["manualFile"] = "manual.pdf"
         catalog.append({k: v for k, v in entry.items() if v is not None})
+
+    if not args.no_boot_check:
+        catalog = boot_check(catalog, report, args.image)
 
     catalog.sort(key=lambda g: norm(g["title"]))
     out = os.path.join(ROOT, "catalog.json")
