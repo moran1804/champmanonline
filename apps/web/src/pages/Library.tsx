@@ -24,6 +24,7 @@ const SOURCES = [
   { id: "", label: "All games" },
   { id: "site", label: "Our picks" },
   { id: "scummvm", label: "ScummVM collection" },
+  { id: "win9x", label: "Windows 95/98 collection" },
 ];
 const ADULT_KEY = "cmo-adult-ok";
 /** Games per genre on the browse view, and per page of search results. */

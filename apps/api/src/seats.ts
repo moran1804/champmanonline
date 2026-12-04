@@ -13,8 +13,11 @@ import { getGame, isPlayable, type Game } from "./games.ts";
 import { readSave, storeSave } from "./saves.ts";
 
 const AGENT_PORT = 7000;
-/** Seat WebSocket endpoints relayed for the seat's owner: the screen (VNC) and the sound stream. */
-const STREAMS: Record<string, number> = { "/api/seat/ws": 6080, "/api/seat/audio": 6081 };
+/**
+ * Seat WebSocket endpoints relayed for the seat's owner: the screen (VNC), the sound stream, and raw
+ * mouse movement for games that need it (DOSBox-X; see docker/seat/seat-agent.py).
+ */
+const STREAMS: Record<string, number> = { "/api/seat/ws": 6080, "/api/seat/audio": 6081, "/api/seat/input": 6082 };
 const SYNC_EVERY_MS = 60_000;
 /** A seat whose player has no open stream is freed after this long (closed tab, lost connection). */
 const DISCONNECTED_GRACE_MS = 5 * 60_000;
@@ -76,8 +79,8 @@ async function serial<T>(s: Session, fn: () => Promise<T>): Promise<T> {
 }
 
 /** Copy the seat's changed files into the player's save slot. */
-async function saveNow(s: Session): Promise<"saved" | "nochange"> {
-  const res = await agent(s.seat, "GET", "/save");
+async function saveNow(s: Session, final = false): Promise<"saved" | "nochange"> {
+  const res = await agent(s.seat, "GET", final ? "/save?final=1" : "/save");
   if (res.status === 204) return "nochange";
   const zip = Buffer.from(await res.arrayBuffer());
   const hash = crypto.createHash("sha256").update(zip).digest("hex");
@@ -91,7 +94,7 @@ async function saveNow(s: Session): Promise<"saved" | "nochange"> {
 async function endSession(s: Session, why: string) {
   await serial(s, async () => {
     try {
-      await saveNow(s);
+      await saveNow(s, true);
     } catch (e) {
       log.warn(`final save failed for user ${s.userId} on ${s.seat}: ${(e as Error).message}`);
     }

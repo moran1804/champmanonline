@@ -249,6 +249,147 @@ if (params.get("arrows") === "1") {
   });
 }
 
+// Raw mouse movement (?rel=1) for games that only read relative movement: Windows 98 in DOSBox-X,
+// which has no driver to place its pointer where the VNC pointer is. A click locks the pointer, and
+// from then on movement and buttons go to the seat over /api/seat/input (5-byte records, see
+// docker/seat/seat-agent.py) instead of through noVNC. Esc gives the mouse back; ` sends Esc.
+// On touch screens the screen works like a laptop touchpad: drag to move, tap to click.
+if (params.get("rel") === "1") {
+  const screenEl = document.getElementById("screen")!;
+  const REMOTE_WIDTH = 1024; // the session's screen width (seat config "screen")
+  let ws: WebSocket | null = null;
+  let pending = { dx: 0, dy: 0 };
+  let flushQueued = false;
+  const held = new Set<number>();
+
+  const openInput = () => {
+    if (stopped) return;
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    const sock = new WebSocket(`${scheme}://${location.host}/api/seat/input`, ["binary"]);
+    sock.binaryType = "arraybuffer";
+    sock.addEventListener("close", () => {
+      if (ws === sock) ws = null;
+      if (!stopped) setTimeout(openInput, 2000);
+    });
+    ws = sock;
+  };
+  const record = (kind: "m" | "b", a: number, b: number) => {
+    if (ws?.readyState !== WebSocket.OPEN) return;
+    const buf = new DataView(new ArrayBuffer(5));
+    buf.setUint8(0, kind.charCodeAt(0));
+    buf.setInt16(1, Math.max(-32768, Math.min(32767, a)), true);
+    buf.setInt16(3, Math.max(-32768, Math.min(32767, b)), true);
+    ws.send(buf.buffer);
+  };
+  const scale = () => REMOTE_WIDTH / Math.max(1, screenEl.querySelector("canvas")?.getBoundingClientRect().width ?? REMOTE_WIDTH);
+  const move = (dx: number, dy: number) => {
+    pending.dx += dx * scale();
+    pending.dy += dy * scale();
+    if (flushQueued) return;
+    flushQueued = true;
+    requestAnimationFrame(() => {
+      flushQueued = false;
+      const x = Math.trunc(pending.dx);
+      const y = Math.trunc(pending.dy);
+      pending = { dx: pending.dx - x, dy: pending.dy - y }; // keep the fractions
+      if (x || y) record("m", x, y);
+    });
+  };
+  const button = (n: number, down: boolean) => {
+    if (down) held.add(n);
+    else held.delete(n);
+    record("b", n, down ? 1 : 0);
+  };
+  const releaseAll = () => {
+    for (const n of [...held]) button(n, false);
+  };
+  const locked = () => document.pointerLockElement === screenEl;
+  const BUTTONS = [1, 2, 3]; // DOM button 0/1/2 → X button 1 (left) / 2 (middle) / 3 (right)
+
+  // Everything mouse-related is ours: noVNC would move the server's pointer to absolute positions,
+  // which DOSBox-X reads as huge jumps.
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  window.addEventListener("mousemove", (e) => {
+    swallow(e);
+    if (locked()) move(e.movementX, e.movementY);
+  }, { capture: true });
+  for (const type of ["mousedown", "mouseup"] as const) {
+    window.addEventListener(type, (e) => {
+      swallow(e);
+      if (!locked()) {
+        if (type === "mousedown") {
+          rfb?.focus();
+          void screenEl.requestPointerLock?.();
+        }
+        return;
+      }
+      const n = BUTTONS[e.button];
+      if (n) button(n, type === "mousedown");
+    }, { capture: true });
+  }
+  window.addEventListener("wheel", (e) => {
+    swallow(e);
+    if (!locked() || !e.deltaY) return;
+    const n = e.deltaY < 0 ? 4 : 5;
+    button(n, true);
+    button(n, false);
+  }, { capture: true, passive: false });
+  window.addEventListener("contextmenu", swallow, { capture: true });
+  document.addEventListener("pointerlockchange", () => {
+    if (!locked()) releaseAll();
+  });
+  // ` stands in for Esc while the mouse is locked (Esc itself unlocks the mouse).
+  for (const type of ["keydown", "keyup"] as const) {
+    window.addEventListener(type, (e) => {
+      if (!locked() || e.code !== "Backquote" || e.ctrlKey || e.altKey || e.metaKey) return;
+      swallow(e);
+      if (type === "keydown" && !e.repeat) rfb?.sendKey(KEYSYMS.esc, "Escape");
+    }, { capture: true });
+  }
+
+  // Touch: drag = move, quick tap = left click, two-finger tap = right click.
+  let last: { x: number; y: number } | null = null;
+  let touchStart = 0;
+  let travelled = 0;
+  let fingers = 0;
+  window.addEventListener("touchstart", (e) => {
+    swallow(e);
+    const t = e.touches[0];
+    last = { x: t.clientX, y: t.clientY };
+    if (e.touches.length === 1) {
+      touchStart = Date.now();
+      travelled = 0;
+    }
+    fingers = Math.max(fingers, e.touches.length);
+  }, { capture: true, passive: false });
+  window.addEventListener("touchmove", (e) => {
+    swallow(e);
+    const t = e.touches[0];
+    if (!last || !t) return;
+    const dx = t.clientX - last.x;
+    const dy = t.clientY - last.y;
+    travelled += Math.abs(dx) + Math.abs(dy);
+    last = { x: t.clientX, y: t.clientY };
+    move(dx, dy);
+  }, { capture: true, passive: false });
+  window.addEventListener("touchend", (e) => {
+    swallow(e);
+    if (e.touches.length > 0) return;
+    if (Date.now() - touchStart < 250 && travelled < 10) {
+      const n = fingers >= 2 ? 3 : 1;
+      button(n, true);
+      setTimeout(() => button(n, false), 40);
+    }
+    last = null;
+    fingers = 0;
+  }, { capture: true, passive: false });
+
+  openInput();
+}
+
 if (!gameId || !Number.isInteger(slot)) {
   report({ kind: "error", message: "Missing game details" });
 } else {

@@ -27,6 +27,8 @@ pactl set-default-sink seat
 socat TCP-LISTEN:4714,bind=127.0.0.1,reuseaddr,fork \
   EXEC:"parec -d seat.monitor --raw --format=ulaw --rate=22050 --channels=1 --latency-msec=20" >/tmp/audio.log 2>&1 &
 /opt/websockify/bin/websockify 6081 localhost:4714 >/tmp/websockify-audio.log 2>&1 &
+# Raw mouse movement for games that need it (DOSBox-X), played in by the agent (see seat-agent).
+/opt/websockify/bin/websockify 6082 localhost:4716 >/tmp/websockify-input.log 2>&1 &
 
 if [ ! -f "$WINEPREFIX/.cmo-ready" ]; then
   wineboot -i >/dev/null 2>&1

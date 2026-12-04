@@ -120,6 +120,20 @@ export type SeatGame = {
   registry?: string;
   /** Environment variables for the game, e.g. Seven Kingdoms' SKCONFIG to keep saves in its folder. */
   env?: Record<string, string>;
+  /**
+   * Native games: config files written into the work folder for each session, { name: template in
+   * dataDir }. Templates may use {workdir}, {data} and {games}; a line starting with {fresh:NAME} is
+   * kept only when the player's save has no NAME yet. Never saved.
+   */
+  templates?: Record<string, string>;
+  /** Native games: work-folder files never saved (e.g. DOSBox-X's per-session C: drive). */
+  scratch?: string[];
+  /** Screen mode for the session, e.g. "1024x768" (default: the seat's 800x600). */
+  screen?: string;
+  /** Stop the game before the final save (its files are only consistent once it has stopped). */
+  stopBeforeSave?: boolean;
+  /** Click into the game's window once at start, so DOSBox-X captures the mouse (raw movement). */
+  captureMouse?: boolean;
 };
 
 /**
@@ -127,7 +141,7 @@ export type SeatGame = {
  * (games/<Collection>/catalog.json, e.g. the eXoScummVM import), so those can be added to or fixed
  * without rebuilding the app. Each file is re-read only when it changes.
  */
-const COLLECTION_CATALOGS = ["ScummVM/catalog.json"];
+const COLLECTION_CATALOGS = ["ScummVM/catalog.json", "Win9x/catalog.json"];
 const catalogCache = new Map<string, { mtimeMs: number; games: Game[] }>();
 let merged: { key: string; games: Game[]; byId: Map<string, Game> } | null = null;
 

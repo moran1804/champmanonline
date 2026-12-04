@@ -3,12 +3,19 @@
 
   POST /start   header X-Seat-Game: base64 JSON game config; body: the player's save zip (may be empty)
                 → resets the game from its read-only master copy, lays the save over it, starts it
-  GET  /save    → zip of every file that differs from the master copy (204 when nothing differs)
+  GET  /save    → zip of every file that differs from the master copy (204 when nothing differs);
+                  ?final=1 (end of session) first stops a game whose files are only safe to copy
+                  once it has stopped (cfg "stopBeforeSave", e.g. DOSBox-X's disk images)
   POST /stop    → stops the game
   GET  /status  → {"running": bool}
 
 Every request needs "Authorization: Bearer $SEAT_TOKEN".
+
+Games that read raw mouse movement (Windows 98 in DOSBox-X: no absolute pointer driver) get it over a
+separate stream: the browser locks the pointer and sends 5-byte records (see input_server) through
+websockify :6082 → 127.0.0.1:4716, which are played into the X server as relative motion with XTest.
 """
+import ctypes
 import base64
 import hmac
 import io
@@ -18,6 +25,8 @@ import re
 import shutil
 import signal
 import subprocess
+import socket
+import struct
 import threading
 import time
 import zipfile
@@ -31,14 +40,14 @@ CD_LETTERS = ["d", "e", "f", "g"]
 LINK_OVER_BYTES = 64 * 1024 * 1024
 NATIVE_ROOT = "/home/player/native"
 # Native (non-Wine) programs a game config may start.
-NATIVE_PROGRAMS = {"scummvm": "/usr/bin/scummvm"}
+NATIVE_PROGRAMS = {"scummvm": "/usr/bin/scummvm", "dosbox-x": "/usr/bin/dosbox-x"}
 # Starting settings for a native program's work folder, written when the player's save doesn't have
 # the file yet. ScummVM: skip the "not yet fully supported" prompt that some games open with (the
 # import already leaves out games this build can't run).
 NATIVE_DEFAULT_FILES = {"scummvm": {"scummvm.ini": "[scummvm]\nenable_unsupported_game_warning=false\n"}}
 
 lock = threading.Lock()
-state = {"proc": None, "workdir": None, "baseline": {}}
+state = {"proc": None, "workdir": None, "baseline": {}, "scratch": set(), "stop_before_save": False}
 
 
 def win_to_unix(win_path: str) -> str:
@@ -93,12 +102,12 @@ def apply_save(workdir: str, save_zip: bytes):
                 shutil.copyfileobj(src, dst)
 
 
-def reset_screen():
+def reset_screen(mode: str | None = None):
     # Start every session on the default screen mode (a previous game may have changed it). Set the
     # output's mode, not just the screen size, and restore the physical size (96 DPI): each game
     # mode change rescales the millimetre size with rounding, and once it reaches 0 Wine's next
     # mode change fails (X error RRSetScreenSize BadValue) and the game crashes.
-    subprocess.run(["xrandr", "--output", "VNC-0", "--mode", os.environ.get("SEAT_GEOMETRY", "800x600"), "--dpi", "96"],
+    subprocess.run(["xrandr", "--output", "VNC-0", "--mode", mode or os.environ.get("SEAT_GEOMETRY", "800x600"), "--dpi", "96"],
                    check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -116,14 +125,36 @@ def start_native(cfg: dict, save_zip: bytes):
     os.makedirs(workdir)
     state["baseline"] = {}
     state["workdir"] = workdir
+    state["stop_before_save"] = bool(cfg.get("stopBeforeSave"))
     apply_save(workdir, save_zip)
     for name, text in NATIVE_DEFAULT_FILES.get(cfg["exe"], {}).items():
         f = os.path.join(workdir, name)
         if not os.path.exists(f):
             with open(f, "w") as out:
                 out.write(text)
-    reset_screen()
-    args = [str(a).replace("{workdir}", workdir).replace("{data}", data) for a in cfg.get("args", [])]
+
+    def expand(text: str) -> str:
+        return text.replace("{workdir}", workdir).replace("{data}", data).replace("{games}", GAMES_ROOT)
+
+    # Config files written fresh for every session from a template in the game folder. A line that
+    # starts with {fresh:NAME} is kept only when the save didn't bring back NAME (e.g. create the
+    # player's copy of a disk on the first run only).
+    for name, rel in (cfg.get("templates") or {}).items():
+        lines = []
+        with open(inside(data, rel), encoding="utf-8") as fh:
+            for line in fh.read().split("\n"):
+                m = re.match(r"\{fresh:([^}]+)\}", line)
+                if m:
+                    if os.path.exists(inside(workdir, m.group(1))):
+                        continue
+                    line = line[m.end():]
+                lines.append(expand(line))
+        with open(inside(workdir, name), "w", encoding="utf-8") as out:
+            out.write("\n".join(lines))
+    # Files the game needs during the session but that never go into a save (templates, scratch disks).
+    state["scratch"] = set(cfg.get("templates") or {}) | set(cfg.get("scratch") or [])
+    reset_screen(cfg.get("screen"))
+    args = [expand(str(a)) for a in cfg.get("args", [])]
     env = {**os.environ, **{str(k): str(v) for k, v in (cfg.get("env") or {}).items()}}
     state["proc"] = subprocess.Popen(
         [program, *args],
@@ -133,6 +164,20 @@ def start_native(cfg: dict, save_zip: bytes):
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    if cfg.get("captureMouse"):
+        # DOSBox-X only reads raw mouse movement once it has captured (grabbed) the mouse, which it
+        # does on a click in its window (autolock) once the guest is using the mouse. Click in the
+        # middle until it has; with no window manager it then keeps the capture for the session.
+        def capture(proc=state["proc"]):
+            w, h = (cfg.get("screen") or "800x600").split("x")
+            deadline = time.time() + 300
+            while proc.poll() is None and time.time() < deadline:
+                time.sleep(3)
+                if pointer_grabbed():
+                    return
+                subprocess.run(["xdotool", "mousemove", str(int(w) // 2), str(int(h) // 2), "click", "1"],
+                               check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Thread(target=capture, daemon=True).start()
 
 
 def start(cfg: dict, save_zip: bytes):
@@ -212,8 +257,10 @@ def start(cfg: dict, save_zip: bytes):
     )
 
 
-def build_save() -> bytes | None:
+def build_save(final: bool = False) -> bytes | None:
     workdir = state["workdir"]
+    if final and state["stop_before_save"]:
+        stop_game()
     if not workdir or not os.path.isdir(workdir):
         return None
     # Don't zip a file the game is halfway through writing: wait (up to 10 s) for writes to settle.
@@ -222,7 +269,7 @@ def build_save() -> bytes | None:
         changed = [
             rel
             for rel, st in file_stats(workdir).items()
-            if state["baseline"].get(rel) != st
+            if state["baseline"].get(rel) != st and rel not in state["scratch"]
         ]
         if all(now - os.stat(os.path.join(workdir, r)).st_mtime > 2 for r in changed):
             break
@@ -234,6 +281,82 @@ def build_save() -> bytes | None:
         for rel in sorted(changed):
             z.write(os.path.join(workdir, rel), rel.replace(os.sep, "/"))
     return buf.getvalue()
+
+
+def pointer_grabbed() -> bool:
+    """Whether a program on the seat's screen holds the pointer (DOSBox-X does while it's captured)."""
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+    except OSError:
+        return True
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XDefaultRootWindow.restype = ctypes.c_ulong
+    x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+    x11.XGrabPointer.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_uint, ctypes.c_int, ctypes.c_int,
+                                 ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    x11.XUngrabPointer.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    dpy = x11.XOpenDisplay(os.environ.get("DISPLAY", ":1").encode())
+    if not dpy:
+        return True
+    try:
+        # GrabModeAsync = 1; AlreadyGrabbed = 1 (GrabSuccess = 0).
+        if x11.XGrabPointer(dpy, x11.XDefaultRootWindow(dpy), 0, 0, 1, 1, 0, 0, 0) == 0:
+            x11.XUngrabPointer(dpy, 0)
+            return False
+        return True
+    finally:
+        x11.XCloseDisplay(dpy)
+
+
+def input_server():
+    """Raw mouse input for games that read relative movement. Records of 5 bytes:
+    b"m" + int16 dx + int16 dy (move), b"b" + int16 button + int16 pressed (1/0). Wheel = buttons 4/5."""
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+        xtst = ctypes.CDLL("libXtst.so.6")
+    except OSError:
+        return
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XFlush.argtypes = [ctypes.c_void_p]
+    xtst.XTestFakeRelativeMotionEvent.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_ulong]
+    xtst.XTestFakeButtonEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
+    dpy = None
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 4716))
+    srv.listen(4)
+    while True:
+        conn, _ = srv.accept()
+        held = set()
+        try:
+            if dpy is None:
+                dpy = x11.XOpenDisplay(os.environ.get("DISPLAY", ":1").encode())
+            buf = b""
+            while True:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+                while len(buf) >= 5:
+                    kind, a, b = struct.unpack("<chh", buf[:5])
+                    buf = buf[5:]
+                    if kind == b"m":
+                        xtst.XTestFakeRelativeMotionEvent(dpy, a, b, 0)
+                    elif kind == b"b" and 1 <= a <= 7:
+                        xtst.XTestFakeButtonEvent(dpy, a, 1 if b else 0, 0)
+                        (held.add if b else held.discard)(a)
+                x11.XFlush(dpy)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+            if dpy:
+                for btn in held:  # don't leave a button stuck down when the browser goes away
+                    xtst.XTestFakeButtonEvent(dpy, btn, 0, 0)
+                x11.XFlush(dpy)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -262,8 +385,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/status":
                 proc = state["proc"]
                 return self._json(200, {"running": bool(proc and proc.poll() is None)})
-            if self.path == "/save":
-                data = build_save()
+            if self.path.split("?")[0] == "/save":
+                data = build_save(final="final=1" in self.path)
                 if data is None:
                     self.send_response(204)
                     self.end_headers()
@@ -298,4 +421,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=input_server, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", 7000), Handler).serve_forever()
