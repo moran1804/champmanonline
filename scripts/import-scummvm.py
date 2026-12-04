@@ -46,6 +46,11 @@ SCUMMVM_PLATFORMS = {"2gs", "apple2gs", "apple2", "3do", "acorn", "amiga", "atar
 PLATFORM_ALIASES = {"spectrum": "zx", "bbc": "acorn"}
 # eXo option-file arguments that are safe to pass on (its sound-driver choices point at Windows paths).
 SAFE_ARG = re.compile(r"^--(music-volume|speech-volume|sfx-volume|render-mode)=\S+$|^--subtitles$")
+# Games that pass the trial launch but don't work on a seat (checked by hand): Infocom's graphical
+# Z-machine version 6 games hang on ScummVM's splash screen or crash a few seconds in.
+KNOWN_BROKEN = {"glk:questforexcalibur": "hangs on the splash screen or crashes (Infocom V6)",
+                "glk:zork0": "hangs on the splash screen or crashes (Infocom V6)",
+                "glk:journey": "Infocom V6, untested", "glk:shogun": "Infocom V6, untested"}
 # Library games whose title is spelled differently in eXo's XML.
 ALSO_IN_LIBRARY = {"Leisure Suit Larry 5 - Passionate Patty Does a Little Undercover Work (Multi-Platform)":
                    "Leisure Suit Larry 5: Passionate Patti Does a Little Undercover Work"}
@@ -67,8 +72,12 @@ import json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 paths = json.load(sys.stdin)
 def detect(p):
-    r = subprocess.run(["scummvm", "--config=/tmp/detect.ini", "--detect", "--path=" + p],
-                       capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run(["scummvm", "--config=/tmp/detect.ini", "--detect", "--path=" + p],
+                           capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        sys.stderr.write("detection timed out: " + p + "\n")
+        return p, []
     ids, seen = [], False
     for line in r.stdout.splitlines():
         if line.startswith("-----"):
@@ -104,8 +113,10 @@ def check(job):
     if bad or quit:
         return gid, (bad or "quit straight away: " + " | ".join(out.strip().splitlines()[-2:]))[:300]
     return gid, None
+# One JSON line per game as it finishes, so a run that's cut short keeps what it has done.
 with ThreadPoolExecutor(6) as pool:
-    print(json.dumps(dict(pool.map(check, jobs))))
+    for gid, problem in pool.map(check, jobs):
+        print(json.dumps([gid, problem]), flush=True)
 """
 
 
@@ -337,7 +348,12 @@ def main():
         ["docker", "run", "--rm", "-i", "--network", "none", "--entrypoint", "python3",
          "-e", "SDL_VIDEODRIVER=dummy", "-e", "SDL_AUDIODRIVER=dummy", "-e", "HOME=/tmp",
          "-v", f"{ROOT}:/svm:ro", args.image, "-c", DETECT_HELPER],
-        input=json.dumps(to_container), capture_output=True, text=True, check=True)
+        input=json.dumps(to_container), capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("detection failed: " + r.stderr[-2000:])
+    for line in r.stderr.splitlines():
+        if line.startswith("detection timed out"):
+            print("  " + line, flush=True)
     detected = {ROOT + p[len("/svm"):]: ids for p, ids in json.loads(r.stdout).items()}
 
     catalog, report, used_ids = [], {"skipped (already in the library)": [], "skipped (ScummVM didn't recognize it)": [],
@@ -462,21 +478,43 @@ def main():
         print(f"trial-launching {len(todo)} games", flush=True)
         jobs = [[g["id"], [a.replace("{data}", f"/svm/{g['folder'][len('ScummVM/'):]}/{g['seat']['dataDir']}") for a in g["seat"]["args"]]]
                 for g in todo]
-        r = subprocess.run(
+        proc = subprocess.Popen(
             ["docker", "run", "--rm", "-i", "--network", "none", "--entrypoint", "sh",
              "-e", "SDL_AUDIODRIVER=dummy", "-e", "HOME=/tmp", "-e", "DISPLAY=:9",
              "-v", f"{ROOT}:/svm:ro", args.image, "-c",
              "Xvnc :9 -geometry 800x600 -depth 24 -SecurityTypes None >/dev/null 2>&1 & sleep 3; exec python3 -c \"$0\"",
              LAUNCH_HELPER],
-            input=json.dumps(jobs), capture_output=True, text=True, check=True)
-        results = json.loads(r.stdout)
-        for g in todo:
-            cache[key(g)] = results.get(g["id"])
-        with open(cache_file, "w") as f:
-            json.dump(cache, f, indent=1)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        proc.stdin.write(json.dumps(jobs))
+        proc.stdin.close()
+        by_id = {g["id"]: g for g in todo}
+        done = 0
+
+        def save_cache():
+            with open(cache_file + ".tmp", "w") as f:
+                json.dump(cache, f, indent=1)
+            os.replace(cache_file + ".tmp", cache_file)
+
+        for line in proc.stdout:
+            try:
+                gid, problem = json.loads(line)
+            except ValueError:
+                continue
+            if gid in by_id:
+                cache[key(by_id[gid])] = problem
+                done += 1
+                if done % 10 == 0:
+                    save_cache()
+                    print(f"  {done}/{len(todo)} trial-launched", flush=True)
+        save_cache()
+        if proc.wait() != 0 or done < len(todo):
+            sys.exit(f"trial launches stopped after {done} of {len(todo)} games; run again to carry on")
     report["skipped (doesn't start in this ScummVM build)"] = [
         f"{g['title']}  ({g['folder']}): {cache[key(g)]}" for g in catalog if cache.get(key(g))]
     catalog = [g for g in catalog if not cache.get(key(g))]
+    report["skipped (known not to work on a seat)"] = [
+        f"{g['title']}  ({g['folder']}): {KNOWN_BROKEN[g['seat']['args'][-1]]}" for g in catalog if g["seat"]["args"][-1] in KNOWN_BROKEN]
+    catalog = [g for g in catalog if g["seat"]["args"][-1] not in KNOWN_BROKEN]
 
     catalog.sort(key=lambda g: norm(g["title"]))
     tmp = os.path.join(ROOT, ".catalog.json.tmp")
