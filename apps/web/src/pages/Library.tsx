@@ -1,31 +1,80 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, type GameSummary } from "../api";
 import { useAuth } from "../auth";
 
-/** Homepage groups, in display order. Games with an unknown category go in "Other". */
-const CATEGORIES = [
-  { id: "championship-manager", label: "Championship Manager" },
-  { id: "point-and-click", label: "Point & Click Adventures" },
-  { id: "shoot-em-up", label: "Shoot 'em Ups" },
-  { id: "strategy-sim", label: "Strategy & Simulation" },
-  { id: "platform-action", label: "Platform & Action" },
-  { id: "puzzle", label: "Puzzle" },
-  { id: "educational", label: "Educational" },
-  { id: "other", label: "Other" },
-  { id: "adult", label: "18+" },
+/** Library genres, in display order (the API and the ScummVM import use the same names). */
+const GENRES = [
+  "Football management",
+  "Point & click adventure",
+  "First-person adventure",
+  "Interactive fiction",
+  "Role-playing",
+  "Strategy & simulation",
+  "Action & platform",
+  "Shooters",
+  "Puzzle & board games",
+  "Sports & racing",
+  "Kids & educational",
+  "Other",
+];
+const ADULT = "18+";
+const PLATFORMS = ["DOS", "Windows", "Macintosh", "Amiga", "Other"];
+const SOURCES = [
+  { id: "", label: "All games" },
+  { id: "site", label: "Our picks" },
+  { id: "scummvm", label: "ScummVM collection" },
 ];
 const ADULT_KEY = "cmo-adult-ok";
-/** Collection games shown before "Show all". */
-const COLLECTION_PREVIEW = 48;
+/** Games per genre on the browse view, and per page of search results. */
+const PREVIEW = 10;
+const PAGE = 120;
+
+type Indexed = GameSummary & { haystack: string; titleKey: string; platformGroup: string; decade: string };
+
+/** Lower-case words only, so "kings quest" finds "King's Quest" and "e" finds "é". */
+function norm(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function platformLabel(g: GameSummary) {
+  return g.platformLabel ?? (g.platform === "dos" ? "DOS" : "Windows");
+}
+
+function platformGroup(g: GameSummary) {
+  const l = platformLabel(g).toLowerCase();
+  if (/\bdos\b/.test(l)) return "DOS";
+  if (/\bwin/.test(l)) return "Windows";
+  if (/\bmac/.test(l)) return "Macintosh";
+  if (/amiga/.test(l)) return "Amiga";
+  return "Other";
+}
+
+function genreOf(g: GameSummary) {
+  return g.category === "adult" ? ADULT : GENRES.includes(g.genre) ? g.genre : "Other";
+}
+
+/** The site's own games first (they're the hand-picked ones), playable first, then A–Z. */
+function browseOrder(a: GameSummary, b: GameSummary) {
+  return (
+    Number(!!a.collection) - Number(!!b.collection) ||
+    Number(b.playable) - Number(a.playable) ||
+    a.title.localeCompare(b.title)
+  );
+}
 
 export function LibraryPage() {
   const { user } = useAuth();
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [genre, setGenre] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [limit, setLimit] = useState(PAGE);
   const [adultOk, setAdultOk] = useState(() => {
     try {
       return localStorage.getItem(ADULT_KEY) === "1";
@@ -33,8 +82,19 @@ export function LibraryPage() {
       return false;
     }
   });
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const approved = user?.status === "approved";
+  // The search box updates at once; the address follows shortly after typing stops.
+  const [q, setQ] = useState(() => params.get("q") ?? "");
+  const urlQ = params.get("q") ?? "";
+  const genre = params.get("genre") ?? "";
+  const platform = params.get("platform") ?? "";
+  const decade = params.get("decade") ?? "";
+  const theme = params.get("theme") ?? "";
+  const source = params.get("source") ?? "";
+  const sort = params.get("sort") ?? "";
+  const filtering = !!(q.trim() || genre || platform || decade || theme || source);
 
   useEffect(() => {
     if (!approved) return;
@@ -43,6 +103,66 @@ export function LibraryPage() {
       .then((r) => setGames(r.games))
       .catch((e) => setError((e as Error).message));
   }, [approved]);
+
+  // "/" jumps to the search box, as on many sites.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => setLimit(PAGE), [q, genre, platform, decade, theme, source, sort]);
+
+  // Back/forward (or Clear) changed the address: show its search.
+  useEffect(() => setQ(urlQ), [urlQ]);
+  useEffect(() => {
+    if (q === urlQ) return;
+    const t = setTimeout(
+      () =>
+        setParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            if (q) next.set("q", q);
+            else next.delete("q");
+            return next;
+          },
+          { replace: true },
+        ),
+      300,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+
+  const indexed = useMemo<Indexed[]>(
+    () =>
+      (games ?? []).map((g) => ({
+        ...g,
+        titleKey: norm(g.title),
+        haystack: norm(
+          [
+            g.title,
+            ...(g.aka ? [g.aka] : []),
+            ...g.series,
+            ...g.themes,
+            g.developer ?? "",
+            g.publisher ?? "",
+            g.genre,
+            platformLabel(g),
+            String(g.year),
+          ].join(" | "),
+        ),
+        platformGroup: platformGroup(g),
+        decade: g.year > 0 ? `${Math.floor(g.year / 10) * 10}s` : "",
+      })),
+    [games],
+  );
 
   if (!approved) {
     return (
@@ -54,6 +174,31 @@ export function LibraryPage() {
         </p>
       </div>
     );
+  }
+
+  function set(key: string, value: string) {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (q) next.set("q", q);
+      else next.delete("q");
+      if (value) next.set(key, value);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  function clearAll() {
+    setQ("");
+    setParams(new URLSearchParams());
+  }
+
+  function confirmAdult() {
+    setAdultOk(true);
+    try {
+      localStorage.setItem(ADULT_KEY, "1");
+    } catch {
+      // Not remembered; still shown for this visit.
+    }
   }
 
   function tile(g: GameSummary) {
@@ -71,7 +216,8 @@ export function LibraryPage() {
         <div className="tile-body">
           <strong>{g.title}</strong>
           <span className="muted small">
-            {g.year} · {g.platformLabel ?? (g.platform === "dos" ? "DOS" : "Windows")}
+            {g.year > 0 ? `${g.year} · ` : ""}
+            {platformLabel(g)}
           </span>
           {g.unavailable && <span className="muted small">{g.unavailable}</span>}
         </div>
@@ -88,121 +234,172 @@ export function LibraryPage() {
     );
   }
 
-  function confirmAdult() {
-    setAdultOk(true);
-    try {
-      localStorage.setItem(ADULT_KEY, "1");
-    } catch {
-      // Not remembered; still shown for this visit.
-    }
-  }
-
   if (error) return <p className="error">{error}</p>;
   if (!games) return <p className="muted">Loading games…</p>;
 
-  const q = query.trim().toLowerCase();
-  const visible = games.filter((g) => !q || g.title.toLowerCase().includes(q) || String(g.year).includes(q));
-  const main = visible.filter((g) => !g.collection);
-  const groups = CATEGORIES.map((c) => ({
-    ...c,
-    games: main
-      .filter((g) => (CATEGORIES.some((k) => k.id === g.category) ? g.category : "other") === c.id)
-      .sort((a, b) => Number(b.playable) - Number(a.playable) || a.year - b.year || a.title.localeCompare(b.title)),
-  })).filter((c) => c.games.length > 0);
+  const words = norm(q).split(" ").filter(Boolean);
+  // Everything except the genre filter, so the genre buttons can show how many each would give.
+  const base = indexed.filter(
+    (g) =>
+      words.every((w) => g.haystack.includes(w)) &&
+      (!platform || g.platformGroup === platform) &&
+      (!decade || g.decade === decade) &&
+      (!theme || g.themes.includes(theme)) &&
+      (!source || (source === "site" ? !g.collection : g.collection === source)),
+  );
+  const counts = new Map<string, number>();
+  for (const g of base) counts.set(genreOf(g), (counts.get(genreOf(g)) ?? 0) + 1);
+  const genreChips = [...GENRES, ADULT].filter((x) => counts.get(x));
 
-  // The imported ScummVM collection: its own section with a genre filter. Adult-rated games stay
-  // hidden until the 18+ check has been confirmed.
-  const allCollection = games.filter((g) => g.collection === "scummvm");
-  const genres = [...new Set(allCollection.map((g) => g.genre).filter((x): x is string => !!x))].sort();
-  const collection = visible
-    .filter((g) => g.collection === "scummvm" && (!genre || g.genre === genre) && (adultOk || g.category !== "adult"))
-    .sort((a, b) => a.title.localeCompare(b.title));
-  const hiddenAdult = adultOk ? 0 : visible.filter((g) => g.collection === "scummvm" && g.category === "adult").length;
-  const shown = showAll || q ? collection : collection.slice(0, COLLECTION_PREVIEW);
+  const decades = [...new Set(indexed.map((g) => g.decade).filter(Boolean))].sort();
+  const themes = [...new Set(indexed.flatMap((g) => g.themes))].sort();
+
+  const matching = base.filter((g) => !genre || genreOf(g) === genre);
+  const hiddenAdult = adultOk ? 0 : matching.filter((g) => g.category === "adult").length;
+  const results = matching.filter((g) => adultOk || g.category !== "adult");
+  const relevance = (g: Indexed) => {
+    const t = norm(q);
+    return g.titleKey.startsWith(t) ? 0 : g.titleKey.includes(t) ? 1 : words.every((w) => g.titleKey.includes(w)) ? 2 : 3;
+  };
+  results.sort((a, b) => {
+    if (sort === "new") return b.year - a.year || a.title.localeCompare(b.title);
+    if (sort === "old") return (a.year || 9999) - (b.year || 9999) || a.title.localeCompare(b.title);
+    if (sort === "az") return a.title.localeCompare(b.title);
+    return (words.length ? relevance(a) - relevance(b) : 0) || browseOrder(a, b);
+  });
+
+  const adultGate = (count: number) => (
+    <div className="card adult-gate">
+      <p>
+        {count} adult-rated game{count === 1 ? "" : "s"} {count === 1 ? "is" : "are"} hidden. They have adult themes and
+        nudity.
+      </p>
+      <button className="btn" onClick={confirmAdult}>
+        I'm 18 or over, show them
+      </button>
+    </div>
+  );
 
   return (
     <>
       <div className="library-head">
         <div>
           <h1>Game library</h1>
-          <p className="muted">Pick a game. Your saves are stored with your account, so you can carry on from any computer.</p>
+          <p className="muted">
+            {games.length} games. Your saves are stored with your account, so you can carry on from any computer.
+          </p>
         </div>
-        <input
-          className="library-search"
-          type="search"
-          placeholder="Search games…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search games"
-        />
       </div>
 
-      <nav className="category-nav" aria-label="Categories">
-        {groups.map((c) => (
-          <a key={c.id} href={`#${c.id}`}>
-            {c.label}
-          </a>
-        ))}
-        {allCollection.length > 0 && <a href="#scummvm">ScummVM Collection</a>}
-      </nav>
-
-      {groups.length === 0 && collection.length === 0 && <p className="muted">No games match “{query}”.</p>}
-
-      {groups.map((c) => (
-        <section key={c.id} id={c.id} className="category">
-          <h2>
-            {c.label} <span className="muted small">{c.games.length}</span>
-          </h2>
-          {c.id === "adult" && !adultOk ? (
-            <div className="card adult-gate">
-              <p>These games have adult themes and nudity.</p>
-              <button className="btn" onClick={confirmAdult}>
-                I'm 18 or over, show them
-              </button>
-            </div>
-          ) : (
-            <div className="game-grid">{c.games.map(tile)}</div>
-          )}
-        </section>
-      ))}
-
-      {allCollection.length > 0 && (
-        <section id="scummvm" className="category">
-          <h2>
-            ScummVM Collection <span className="muted small">{collection.length}</span>
-          </h2>
-          <div className="collection-tools">
-            <p className="muted small">
-              Classic adventures from the eXoScummVM collection. They run on our server and stream to your browser.
-            </p>
-            <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="Filter by genre">
-              <option value="">All genres</option>
-              {genres.map((x) => (
-                <option key={x} value={x}>
-                  {x}
-                </option>
-              ))}
+      <div className="library-tools">
+        <input
+          ref={searchRef}
+          className="library-search"
+          type="search"
+          placeholder="Search by title, series, developer, year…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Search games"
+        />
+        <div className="library-filters">
+          <select value={platform} onChange={(e) => set("platform", e.target.value)} aria-label="Platform">
+            <option value="">Any platform</option>
+            {PLATFORMS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <select value={decade} onChange={(e) => set("decade", e.target.value)} aria-label="Decade">
+            <option value="">Any year</option>
+            {decades.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+          <select value={theme} onChange={(e) => set("theme", e.target.value)} aria-label="Theme">
+            <option value="">Any theme</option>
+            {themes.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <select value={source} onChange={(e) => set("source", e.target.value)} aria-label="Collection">
+            {SOURCES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          {filtering && (
+            <select value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort">
+              <option value="">{words.length ? "Best match" : "Our picks first"}</option>
+              <option value="az">A–Z</option>
+              <option value="new">Newest first</option>
+              <option value="old">Oldest first</option>
             </select>
-          </div>
-          {collection.length === 0 ? (
-            <p className="muted">No games in the collection match.</p>
-          ) : (
-            <div className="game-grid">{shown.map(tile)}</div>
           )}
-          {shown.length < collection.length && (
-            <button className="btn show-all" onClick={() => setShowAll(true)}>
-              Show all {collection.length} games
+          {filtering && (
+            <button className="btn small" onClick={clearAll}>
+              Clear
             </button>
           )}
-          {hiddenAdult > 0 && (
-            <div className="card adult-gate">
-              <p>{hiddenAdult} adult-rated games in the collection are hidden.</p>
-              <button className="btn" onClick={confirmAdult}>
-                I'm 18 or over, show them
-              </button>
-            </div>
+        </div>
+      </div>
+
+      <nav className="genre-chips" aria-label="Genres">
+        <button className={genre ? "" : "active"} onClick={() => set("genre", "")}>
+          All <span>{base.length}</span>
+        </button>
+        {genreChips.map((x) => (
+          <button key={x} className={genre === x ? "active" : ""} onClick={() => set("genre", genre === x ? "" : x)}>
+            {x} <span>{counts.get(x)}</span>
+          </button>
+        ))}
+      </nav>
+
+      {filtering ? (
+        <section className="category">
+          <h2>
+            {genre || "Results"} <span className="muted small">{results.length}</span>
+          </h2>
+          {results.length === 0 && hiddenAdult === 0 && (
+            <p className="muted">
+              No games match. <button className="link-btn" onClick={clearAll}>Clear the filters</button>
+            </p>
           )}
+          <div className="game-grid">{results.slice(0, limit).map(tile)}</div>
+          {results.length > limit && (
+            <button className="btn show-all" onClick={() => setLimit(limit + PAGE)}>
+              Show more ({results.length - limit} left)
+            </button>
+          )}
+          {hiddenAdult > 0 && adultGate(hiddenAdult)}
         </section>
+      ) : (
+        [...GENRES, ADULT].map((x) => {
+          const list = base.filter((g) => genreOf(g) === x).sort(browseOrder);
+          if (list.length === 0) return null;
+          return (
+            <section key={x} className="category">
+              <h2>
+                {x} <span className="muted small">{list.length}</span>
+                {list.length > PREVIEW && (x !== ADULT || adultOk) && (
+                  <button className="link-btn see-all" onClick={() => set("genre", x)}>
+                    See all
+                  </button>
+                )}
+              </h2>
+              {x === ADULT && !adultOk ? (
+                adultGate(list.length)
+              ) : (
+                <div className="game-grid">{list.slice(0, PREVIEW).map(tile)}</div>
+              )}
+            </section>
+          );
+        })
       )}
     </>
   );

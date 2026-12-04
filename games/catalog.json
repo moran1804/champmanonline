@@ -743,6 +743,10 @@
         "Esc",
         "Show the icon bar / menu"
       ]
+    ],
+    "genre": "Point & click adventure",
+    "series": [
+      "Leisure Suit Larry"
     ]
   },
   {
@@ -789,7 +793,11 @@
         "--auto-detect"
       ]
     },
-    "note": "Runs in ScummVM on our server and streams to your browser, so the pointer follows your mouse exactly. This copy has no spoken dialogue (text only), so click OK on the \"missing resources\" message when it starts."
+    "note": "Runs in ScummVM on our server and streams to your browser, so the pointer follows your mouse exactly. This copy has no spoken dialogue (text only), so click OK on the \"missing resources\" message when it starts.",
+    "genre": "Point & click adventure",
+    "series": [
+      "Leisure Suit Larry"
+    ]
   },
   {
     "id": "doom",
@@ -2231,6 +2239,10 @@
         "Esc",
         "Show the icon bar / menu"
       ]
+    ],
+    "genre": "Point & click adventure",
+    "series": [
+      "Leisure Suit Larry"
     ]
   },
   {

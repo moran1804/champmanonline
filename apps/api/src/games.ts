@@ -68,9 +68,27 @@ export type Game = {
   collection?: string;
   /** Shown instead of DOS/Windows on the game's tile, e.g. "Macintosh" or "CD Windows". */
   platformLabel?: string;
-  /** Genre for the collection's filter. */
+  /** Library genre (see GENRE_BY_CATEGORY); imported games carry it, the site's own derive it. */
   genre?: string;
   developer?: string;
+  publisher?: string;
+  /** Another title to search by, e.g. "Ultima 6" for "Ultima VI". */
+  aka?: string;
+  /** Series the game belongs to, e.g. "King's Quest" (searchable). */
+  series?: string[];
+  /** Themes such as "Horror" or "Sci-Fi" (filterable). */
+  themes?: string[];
+};
+
+/** Genres for the site's own games, from their homepage category (the import uses the same names). */
+const GENRE_BY_CATEGORY: Record<string, string> = {
+  "championship-manager": "Football management",
+  "point-and-click": "Point & click adventure",
+  "shoot-em-up": "Shooters",
+  "strategy-sim": "Strategy & simulation",
+  "platform-action": "Action & platform",
+  puzzle: "Puzzle & board games",
+  educational: "Kids & educational",
 };
 
 export type SeatGame = {
@@ -379,7 +397,12 @@ export async function gameRoutes(app: FastifyInstance) {
         hasCover: findCover(g) !== null,
         collection: g.collection ?? null,
         platformLabel: g.platformLabel ?? null,
-        genre: g.genre ?? null,
+        genre: g.genre ?? GENRE_BY_CATEGORY[g.category] ?? "Other",
+        aka: g.aka ?? null,
+        developer: g.developer ?? null,
+        publisher: g.publisher ?? null,
+        series: g.series ?? [],
+        themes: g.themes ?? [],
       })),
     };
   });

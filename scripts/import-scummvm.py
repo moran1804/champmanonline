@@ -81,7 +81,7 @@ with ThreadPoolExecutor(6) as pool:
 """
 
 
-# Starts each game headless for a few seconds: a game this ScummVM build can't run (e.g. an unstable
+# Starts each game on a virtual display for 30 seconds (some crash a few seconds in): a game this ScummVM build can't run (e.g. an unstable
 # engine left out of the release build) logs "failed to instantiate engine" or quits straight away.
 LAUNCH_HELPER = r"""
 import json, os, subprocess, sys, tempfile
@@ -96,7 +96,7 @@ def check(job):
         f.write("[scummvm]\nenable_unsupported_game_warning=false\n")
     args = [a.replace("{workdir}", work) for a in args]
     try:
-        r = subprocess.run(["scummvm", *args], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["scummvm", *args], capture_output=True, text=True, timeout=30)
         out, quit = r.stdout + r.stderr, True
     except subprocess.TimeoutExpired as e:
         out, quit = ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace"), False
@@ -229,25 +229,51 @@ def score(rel):
     return s
 
 
-def genre_of(raw):
-    g = (raw or "").split(";")[0].strip()
-    table = {
-        "Adventure / Point & Click": "Point & click adventure",
-        "Adventure / Interactive Fiction": "Interactive fiction",
-        "Adventure / First Person": "First-person adventure",
-        "Adventure / Interactive Book": "Interactive storybook",
-        "Adventure / Interactive Movie": "Adventure",
-        "Education": "Educational",
-        "Role-Playing": "Role-playing",
-    }
-    if g in table:
-        return table[g]
-    top = g.split(" / ")[0]
-    if top in ("Cards & Tiles", "Board Game"):
-        return "Cards & board games"
-    if top.startswith("Adventure"):
-        return "Adventure"
-    return top or "Other"
+KIDS_PUBLISHERS = ("humongous", "living books", "broderbund kids", "7th level kids")
+
+
+def genre_of(meta):
+    """One of the site's genres (shared with its own games' categories; see Library.tsx)."""
+    tags = [t.strip() for t in (meta.get("Genre") or "").split(";") if t.strip()]
+    tops = [t.split(" / ")[0] for t in tags]
+    publisher = (meta.get("Publisher") or "").lower()
+    if any(t in ("Education", "Creativity") or t == "Adventure / Interactive Book" for t in tags) or \
+            any(k in publisher for k in KIDS_PUBLISHERS):
+        return "Kids & educational"
+    first, top = (tags[0], tops[0]) if tags else ("", "")
+    if first == "Adventure / Interactive Fiction":
+        return "Interactive fiction"
+    if first == "Adventure / First Person":
+        return "First-person adventure"
+    if top == "Adventure":
+        return "Point & click adventure"
+    if top == "Role-Playing":
+        return "Role-playing"
+    if top in ("Strategy", "Simulation"):
+        return "Strategy & simulation"
+    if top == "Shooter":
+        return "Shooters"
+    if top in ("Action", "Pinball"):
+        return "Action & platform"
+    if top in ("Puzzle", "Cards & Tiles", "Board Game", "Hidden Object", "Quiz"):
+        return "Puzzle & board games"
+    if top in ("Sports", "Racing & Driving"):
+        return "Sports & racing"
+    return "Other"
+
+
+def series_and_themes(meta):
+    """eXo's Series field mixes series ("King's Quest series") with "Theme: Horror" tags."""
+    series, themes = [], []
+    for x in (meta.get("Series") or "").split(";"):
+        x = x.strip()
+        if x.lower().startswith("theme:"):
+            t = x[6:].strip()
+            if t and t != "Adult":
+                themes.append(t)
+        elif x and not x.startswith("Education:"):
+            series.append(re.sub(r"\s+(series|games|licensees|universe)$", "", x))
+    return series, themes
 
 
 def platform_label(stem, rel):
@@ -358,7 +384,8 @@ def main():
         if adult:
             report["adult (18+ gate)"].append(f"{title}  ({rating})")
         year = meta.get("ReleaseYear") or (meta.get("ReleaseDate") or "")[:4]
-        genre = genre_of(meta.get("Genre"))
+        genre = genre_of(meta)
+        series, themes = series_and_themes(meta)
         label = platform_label(stem, rel)
         gid = "svm-" + slug(stem)
         while gid in used_ids:
@@ -404,6 +431,10 @@ def main():
             "platformLabel": label,
             "genre": genre,
             "developer": meta.get("Developer") or None,
+            "publisher": meta.get("Publisher") or None,
+            "aka": meta.get("SortTitle") if norm(meta.get("SortTitle")) not in ("", norm(title)) else None,
+            "series": series or None,
+            "themes": themes or None,
             "description": meta.get("Notes") or None,
             "note": " ".join(x for x in (version, note) if x) or None,
             "controls": controls,

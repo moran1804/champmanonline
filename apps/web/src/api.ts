@@ -17,11 +17,17 @@ export type GameSummary = {
   /** Why it can't be played, if it never will be (otherwise it's "Coming soon"). */
   unavailable: string | null;
   hasCover: boolean;
-  /** Imported collection ("scummvm"), shown in its own section; null for the main library. */
+  /** Imported collection ("scummvm"); null for the site's own games. */
   collection: string | null;
   /** Platform shown on the tile instead of DOS/Windows, e.g. "Macintosh". */
   platformLabel: string | null;
-  genre: string | null;
+  genre: string;
+  /** Another title to search by, e.g. "Ultima 6" for "Ultima VI". */
+  aka: string | null;
+  developer: string | null;
+  publisher: string | null;
+  series: string[];
+  themes: string[];
 };
 
 export type GameDetail = {
