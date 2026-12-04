@@ -32,6 +32,10 @@ LINK_OVER_BYTES = 64 * 1024 * 1024
 NATIVE_ROOT = "/home/player/native"
 # Native (non-Wine) programs a game config may start.
 NATIVE_PROGRAMS = {"scummvm": "/usr/bin/scummvm"}
+# Starting settings for a native program's work folder, written when the player's save doesn't have
+# the file yet. ScummVM: skip the "not yet fully supported" prompt that some games open with (the
+# import already leaves out games this build can't run).
+NATIVE_DEFAULT_FILES = {"scummvm": {"scummvm.ini": "[scummvm]\nenable_unsupported_game_warning=false\n"}}
 
 lock = threading.Lock()
 state = {"proc": None, "workdir": None, "baseline": {}}
@@ -113,6 +117,11 @@ def start_native(cfg: dict, save_zip: bytes):
     state["baseline"] = {}
     state["workdir"] = workdir
     apply_save(workdir, save_zip)
+    for name, text in NATIVE_DEFAULT_FILES.get(cfg["exe"], {}).items():
+        f = os.path.join(workdir, name)
+        if not os.path.exists(f):
+            with open(f, "w") as out:
+                out.write(text)
     reset_screen()
     args = [str(a).replace("{workdir}", workdir).replace("{data}", data) for a in cfg.get("args", [])]
     env = {**os.environ, **{str(k): str(v) for k, v in (cfg.get("env") or {}).items()}}
